@@ -1,0 +1,28 @@
+# UI Specification
+
+## Screens
+- **Home/lobby:** create room, join by code/link, start hotseat, show connection and player-seat status.
+- **Game:** board, current player, remaining action slots, reinforcements, attachment choices, Control Points, Victory Stars, event log, and game-over state.
+- **End state:** clear winner/draw result and rematch/return-to-lobby action.
+
+## Board interaction
+- Render ground spaces, air spaces, and confirmed flight paths distinctly.
+- Selecting a unit shows owner, type, movement, and attachment.
+- Highlight only legal destinations derived from confirmed rules.
+- Distinguish movement destinations from attack targets.
+- Do not draw inferred aircraft links.
+- Explain rejected moves where practical.
+- Communicate Captain drag consequences only to the extent confirmed by the rules.
+
+## Deployment
+- Show only available units and source-confirmed attachment combinations.
+- Highlight legal deployment spaces.
+- Never permit direct deployment onto Control Points.
+- Transport-based Grunt deployment must be adjacent to a friendly Transport and use a legal non-Control-Point ground space.
+
+## Feedback and accessibility
+- Display the three-action structure and Move-before-Deploy ordering.
+- Show Control Point scoring and Victory Star changes at end of turn.
+- HQ capture victory triggers only when a Captain enters enemy HQ.
+- Disable gameplay after game over.
+- Use text/icons as well as color for ownership and legal moves; provide keyboard focus, accessible labels, and responsive desktop/mobile layouts.
