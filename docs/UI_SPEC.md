@@ -1,9 +1,9 @@
 # UI Specification
 
 ## Screens
-- **Home/lobby:** create room, join by code/link, start hotseat, show connection and player-seat status.
-- **Game:** board, current player, remaining action slots, reinforcements, attachment choices, Control Points, Victory Stars, event log, and game-over state.
-- **End state:** clear winner/draw result and rematch/return-to-lobby action.
+- **Home/lobby:** create room, join by code/link, start hotseat, show connection and player-seat status. No spectator seats.
+- **Game:** board, current player, remaining action slots, pattern choice (1M2D / 2M1D), reinforcements, attachment choices, Control Points, Victory Stars, event log, propose/accept draw, and game-over state. No turn timer.
+- **End state:** clear winner/draw result and rematch (same room, new game) / return-to-lobby action.
 
 ## Board interaction
 - Render ground spaces, air spaces, and confirmed flight paths distinctly.

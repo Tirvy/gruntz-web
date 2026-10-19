@@ -24,10 +24,13 @@
 6. The Attacker takes the first turn of the game.
 
 ## Turn structure
-A normal turn has exactly three action slots in one of two sequences:
+**Setup phase** (before normal turns): Attacker deploys all 3 starting units, then Defender deploys all 3. Setup deployments do not use Move/Deploy action slots and do not award Victory Stars.
+
+**Normal turn:** At the start of each play turn the active player chooses one of two sequences:
 1. 1 Move, then 2 Deploy; or
 2. 2 Move, then 1 Deploy.
-All Move slots come before Deploy slots. Each Move action selects one unit; two Move actions may use the same or different units. An immediate win ends the game even if slots remain.
+
+That choice fixes the three action slots for the turn. All Move slots come before Deploy slots. Each Move action selects one unit; two Move actions may use the same or different units. An immediate win ends the game even if slots remain.
 
 **Skip action (digital decision R-12):** If the player has no legal action of the type required for the current slot (Move or Deploy), their only option for that slot is **Skip action**. Skip is not available when a legal action of that type exists. Skip does not change the slot type or allow substituting Deploy for Move (or the reverse). After all three slots are resolved (performed or skipped), score Control Points, then the opponent starts the next turn.
 

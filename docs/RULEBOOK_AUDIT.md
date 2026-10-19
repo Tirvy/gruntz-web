@@ -27,10 +27,14 @@
 - 13 flight paths connecting 10 air spaces; geometry in `MAP_SPEC.md` / `FLIGHT_PATHS`.
 
 ## Remaining gaps
-- Product questions I-01 (spectators/reconnects/rematches), I-02 (persistence), and I-03 (timers) are outside the rulebook.
+- None for v1 rules or product scope. I-01–I-03 are resolved as digital product decisions below.
 
 ## Digital product decisions (not in the printed rulebook)
 - **R-12 Skip action:** If the current Move or Deploy slot has no legal action of that type, the player may only choose Skip action. Skip is not available when a legal action exists.
+- **Turn pattern choice:** At the start of each play turn the active player chooses `1 Move + 2 Deploy` or `2 Move + 1 Deploy` before the first action slot.
+- **I-01:** No spectators; reconnect with per-seat secret and state snapshot; rematch starts a new game in the same room.
+- **I-02:** In-memory rooms only; server restart ends active games.
+- **I-03:** No turn timer.
 
 ## Implementation policy
 Do not resolve remaining open questions by guessing. Record decisions in `OPEN_QUESTIONS.md`. Temporary prototype interpretations must be labeled provisional, isolated in configuration or dedicated functions, and covered by tests that can be updated later.

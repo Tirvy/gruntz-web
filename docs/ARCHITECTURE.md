@@ -40,8 +40,12 @@ gruntz/
 ## Suggested engine API
 ```ts
 type GameCommand =
+  | { type: "DEPLOY"; unitType: UnitType; destinationId: string; attachment?: AttachmentType }
+  | { type: "CHOOSE_PATTERN"; pattern: "1M2D" | "2M1D" }
   | { type: "MOVE"; unitId: string; destinationId: string }
-  | { type: "DEPLOY"; unitType: UnitType; destinationId: string; attachment?: AttachmentType };
+  | { type: "SKIP" }
+  | { type: "PROPOSE_DRAW" }
+  | { type: "ACCEPT_DRAW" };
 
 interface CommandResult {
   ok: boolean;
@@ -51,10 +55,13 @@ interface CommandResult {
 }
 function applyCommand(state: GameState, playerId: PlayerId, command: GameCommand): CommandResult;
 ```
-Proposal only; adapt to actual types. Do not mutate input state.
+Do not mutate input state. Invalid commands return the unchanged state.
 
 ## Authority and security
 Original rulebook and board artwork take precedence for tabletop rules. Explicit product decisions govern digital-only features. Draft specs and tests do not override source evidence. Server owns online state, verifies turn and player identity, validates every command, applies actions serially, then broadcasts accepted transitions. Clients never submit authoritative state.
 
-## Persistence and v1 exclusions
-Start in memory unless restart persistence is required. Exclude AI, matchmaking, spectators, rankings, replays, and complex animation from the first playable version.
+## Persistence and v1 product decisions
+- Rooms are **in-memory only**. A server restart ends active games (I-02).
+- **No spectators.** Each seat has a reconnect secret; reconnect restores the full authoritative state snapshot. Rematch starts a new game in the same room (I-01).
+- **No turn timer** (I-03).
+- Exclude AI, matchmaking, rankings, replays, and complex animation from the first playable version.

@@ -20,9 +20,9 @@ Resolve each question by checking the source or recording an explicit product de
 | M-02 | Are the 13 supplied flight paths bidirectional, and is the supplied list complete? | Aircraft movement | N/A — resolved | **Resolved:** 13 paths complete; bidirectional traversal |
 | M-03 | Which air spaces are each player's Backline Air Spaces? | Aircraft deployment | N/A — resolved | **Resolved:** back-edge only — P1 `(2,0)(4,0)(6,0)`; P2 `(2,6)(4,6)(6,6)` (product decision 2026-10-19) |
 | M-04 | Is each HQ also its owner's Backline for deployment? | Deployment legality | N/A — resolved | **Resolved:** yes (pg. 5) |
-| I-01 | Are spectators, reconnects, rematches needed in v1? | Product scope | No spectators by default; plan reconnect support | Open |
-| I-02 | Must games survive server restart? | Persistence design | In-memory rooms for prototype | Open |
-| I-03 | Are turn timers required? | UX and edge cases | No timer unless requested | Open |
+| I-01 | Are spectators, reconnects, rematches needed in v1? | Product scope | N/A — resolved | **Resolved:** no spectators; reconnect with per-seat secret + state snapshot; rematch starts a new game in the same room |
+| I-02 | Must games survive server restart? | Persistence design | N/A — resolved | **Resolved:** in-memory rooms only; server restart ends active games |
+| I-03 | Are turn timers required? | UX and edge cases | N/A — resolved | **Resolved:** no turn timer in v1 |
 
 ## Decision log
 
@@ -79,3 +79,9 @@ Resolve each question by checking the source or recording an explicit product de
   **Evidence:** Explicit product decision (2026-10-19); fills a gap left by rulebook v14.  
   **Date / owner:** 2026-10-19 / user  
   **Files updated:** `GAME_RULES.md`, `ACCEPTANCE_TESTS.md`, `RULEBOOK_AUDIT.md`
+
+- **ID:** I-01, I-02, I-03  
+  **Decision:** No spectators. Reconnect with a per-seat secret and full state snapshot. Rematch starts a new game in the same room. Rooms are in-memory only (restart ends games). No turn timer.  
+  **Evidence:** Explicit product decision (2026-10-19) for v1 scope.  
+  **Date / owner:** 2026-10-19 / user  
+  **Files updated:** `OPEN_QUESTIONS.md`, `ARCHITECTURE.md`, `UI_SPEC.md`, `README.md`
