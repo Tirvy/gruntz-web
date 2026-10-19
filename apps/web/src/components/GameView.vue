@@ -29,6 +29,7 @@ const emit = defineEmits<{
   acceptDraw: [];
   rematch: [];
   lobby: [];
+  addComputer: [];
 }>();
 
 const phaseLabel = computed(() => {
@@ -49,6 +50,28 @@ const canAct = computed(() => {
   if (props.session.mode === "hotseat") return true;
   return props.session.playerId === props.session.state.activePlayer;
 });
+
+const waitingForComputer = computed(
+  () =>
+    (props.session.mode === "ai" ||
+      (props.session.mode === "online" &&
+        props.session.seats[props.session.state.activePlayer]?.kind ===
+          "computer")) &&
+    !canAct.value &&
+    props.session.state.phase !== "game-over",
+);
+
+const canAddComputer = computed(() => {
+  if (props.session.mode !== "online" || !props.session.playerId) return false;
+  const other = props.session.playerId === "P1" ? "P2" : "P1";
+  return props.session.seats[other] === null;
+});
+
+function seatLabel(seat: Session["seats"]["P1"]): string {
+  if (!seat) return "empty";
+  if (seat.kind === "computer") return "computer";
+  return seat.connected ? "online" : "offline";
+}
 
 const invent = computed(() => props.session.state.inventories[props.viewingPlayer]);
 
@@ -94,6 +117,9 @@ const isDeployPhase = computed(() => {
       <span v-if="session.mode === 'online'" class="badge">
         Room {{ session.roomCode }} · You {{ session.playerId }}
       </span>
+      <span v-if="session.mode === 'ai'" class="badge">
+        vs Computer · You {{ session.playerId }}
+      </span>
       <button class="secondary" data-testid="lobby" @click="emit('lobby')">
         Lobby
       </button>
@@ -113,7 +139,14 @@ const isDeployPhase = computed(() => {
       <aside class="sidebar">
         <div class="panel">
           <h2>Actions</h2>
-          <p v-if="!canAct" class="error">Waiting for opponent…</p>
+          <p
+            v-if="waitingForComputer"
+            class="token-box"
+            data-testid="ai-thinking"
+          >
+            Computer is thinking…
+          </p>
+          <p v-else-if="!canAct" class="error">Waiting for opponent…</p>
           <p v-if="session.error" class="error" data-testid="error">
             {{ session.error }}
           </p>
@@ -224,6 +257,14 @@ const isDeployPhase = computed(() => {
             >
               Rematch
             </button>
+            <button
+              v-if="canAddComputer"
+              class="secondary"
+              data-testid="add-computer"
+              @click="emit('addComputer')"
+            >
+              Add computer opponent
+            </button>
           </div>
         </div>
 
@@ -241,8 +282,8 @@ const isDeployPhase = computed(() => {
           <p class="token-box">{{ session.token }}</p>
           <p class="token-box">
             Seats —
-            P1: {{ session.seats.P1?.connected ? "online" : "empty/off" }},
-            P2: {{ session.seats.P2?.connected ? "online" : "empty/off" }}
+            P1: {{ seatLabel(session.seats.P1) }},
+            P2: {{ seatLabel(session.seats.P2) }}
           </p>
         </div>
       </aside>

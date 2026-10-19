@@ -8,8 +8,12 @@ import {
 import type { PlayerId } from "@gruntz/game-data";
 import { randomBytes } from "node:crypto";
 
+export type SeatKind = "human" | "computer";
+
 export interface Seat {
-  token: string;
+  kind: SeatKind;
+  /** Present for human seats only. */
+  token: string | null;
   connected: boolean;
   socketId: string | null;
 }
@@ -20,6 +24,8 @@ export interface Room {
   seats: Partial<Record<PlayerId, Seat>>;
   createdAt: number;
   eventLog: GameEvent[];
+  /** Prevents concurrent computer turn loops. */
+  aiRunning: boolean;
 }
 
 const rooms = new Map<string, Room>();
@@ -39,6 +45,10 @@ function randomToken(): string {
   return randomBytes(16).toString("hex");
 }
 
+function opponent(player: PlayerId): PlayerId {
+  return player === "P1" ? "P2" : "P1";
+}
+
 export function createRoom(): Room {
   let code = randomCode();
   while (rooms.has(code)) code = randomCode();
@@ -48,6 +58,7 @@ export function createRoom(): Room {
     seats: {},
     createdAt: Date.now(),
     eventLog: [],
+    aiRunning: false,
   };
   rooms.set(code, room);
   return room;
@@ -55,6 +66,12 @@ export function createRoom(): Room {
 
 export function getRoom(code: string): Room | undefined {
   return rooms.get(code.toUpperCase());
+}
+
+function seatIsAvailable(seat: Seat | undefined): boolean {
+  if (!seat) return true;
+  if (seat.kind === "computer") return false;
+  return !seat.connected;
 }
 
 export function joinRoom(
@@ -66,25 +83,24 @@ export function joinRoom(
   const room = getRoom(code);
   if (!room) return { ok: false, error: "Room not found" };
 
-  const trySeat = (playerId: PlayerId): boolean => {
-    const seat = room.seats[playerId];
-    return !seat || !seat.connected;
-  };
-
   let playerId: PlayerId | undefined;
-  if (preferred && trySeat(preferred)) {
+  if (preferred && seatIsAvailable(room.seats[preferred])) {
     playerId = preferred;
-  } else if (trySeat("P1")) {
+  } else if (seatIsAvailable(room.seats.P1)) {
     playerId = "P1";
-  } else if (trySeat("P2")) {
+  } else if (seatIsAvailable(room.seats.P2)) {
     playerId = "P2";
   }
 
   if (!playerId) return { ok: false, error: "Room is full" };
 
   const existing = room.seats[playerId];
+  if (existing?.kind === "computer") {
+    return { ok: false, error: "Seat is taken by the computer" };
+  }
   const token = existing?.token ?? randomToken();
   room.seats[playerId] = {
+    kind: "human",
     token,
     connected: true,
     socketId: null,
@@ -104,7 +120,7 @@ export function reconnectRoom(
 
   for (const playerId of ["P1", "P2"] as PlayerId[]) {
     const seat = room.seats[playerId];
-    if (seat && seat.token === token) {
+    if (seat && seat.kind === "human" && seat.token === token) {
       seat.connected = true;
       return { ok: true, room, playerId };
     }
@@ -118,7 +134,7 @@ export function bindSocket(
   socketId: string,
 ): void {
   const seat = room.seats[playerId];
-  if (seat) {
+  if (seat && seat.kind === "human") {
     seat.socketId = socketId;
     seat.connected = true;
   }
@@ -128,7 +144,7 @@ export function markDisconnected(socketId: string): void {
   for (const room of rooms.values()) {
     for (const playerId of ["P1", "P2"] as PlayerId[]) {
       const seat = room.seats[playerId];
-      if (seat?.socketId === socketId) {
+      if (seat?.kind === "human" && seat.socketId === socketId) {
         seat.connected = false;
         seat.socketId = null;
       }
@@ -136,11 +152,90 @@ export function markDisconnected(socketId: string): void {
   }
 }
 
+function isUntouchedSetup(state: GameState): boolean {
+  return (
+    state.phase === "setup-p1" &&
+    state.setupRemaining === 3 &&
+    state.units.length === 0
+  );
+}
+
+/**
+ * Fill the empty seat with a computer opponent.
+ * Optionally move the requesting human to `humanSide` before seating the computer,
+ * only when the game is still untouched setup.
+ */
+export function addComputerOpponent(
+  room: Room,
+  requester: PlayerId,
+  humanSide?: PlayerId,
+): { ok: true; playerId: PlayerId } | { ok: false; error: string } {
+  let humanId = requester;
+  const humanSeat = room.seats[requester];
+  if (!humanSeat || humanSeat.kind !== "human") {
+    return { ok: false, error: "Only a seated human can add a computer" };
+  }
+
+  if (humanSide && humanSide !== requester) {
+    if (!isUntouchedSetup(room.state)) {
+      return {
+        ok: false,
+        error: "Cannot change sides after the game has started",
+      };
+    }
+    const target = room.seats[humanSide];
+    if (target && target.kind === "computer") {
+      return { ok: false, error: "Target seat is the computer" };
+    }
+    if (target?.kind === "human" && target.connected) {
+      return { ok: false, error: "Target seat is occupied" };
+    }
+    // Move human seat.
+    delete room.seats[requester];
+    room.seats[humanSide] = humanSeat;
+    humanId = humanSide;
+  }
+
+  const computerId = opponent(humanId);
+  const existing = room.seats[computerId];
+  if (existing) {
+    if (existing.kind === "computer") {
+      return { ok: true, playerId: humanId };
+    }
+    if (existing.connected) {
+      return { ok: false, error: "Opponent seat is occupied" };
+    }
+    // Disconnected human keeps their seat — do not overwrite.
+    return { ok: false, error: "Opponent seat is reserved for a reconnecting player" };
+  }
+
+  room.seats[computerId] = {
+    kind: "computer",
+    token: null,
+    connected: true,
+    socketId: null,
+  };
+
+  return { ok: true, playerId: humanId };
+}
+
+export function computerSeat(room: Room): PlayerId | null {
+  for (const playerId of ["P1", "P2"] as PlayerId[]) {
+    if (room.seats[playerId]?.kind === "computer") return playerId;
+  }
+  return null;
+}
+
 export function applyRoomCommand(
   room: Room,
   playerId: PlayerId,
   command: GameCommand,
 ): { ok: true; events: GameEvent[] } | { ok: false; error: string } {
+  const seat = room.seats[playerId];
+  if (seat?.kind === "computer" && command.type !== "REMATCH") {
+    // Computer commands are applied only via the server AI loop.
+  }
+
   const result = applyCommand(room.state, playerId, command);
   if (!result.ok) {
     return { ok: false, error: result.error?.message ?? "Invalid command" };
@@ -154,17 +249,26 @@ export function applyRoomCommand(
 }
 
 export function publicRoomView(room: Room) {
+  const seatView = (seat: Seat | undefined) =>
+    seat
+      ? {
+          connected: seat.connected,
+          kind: seat.kind,
+        }
+      : null;
+
   return {
     code: room.code,
     state: room.state,
     events: room.eventLog,
     seats: {
-      P1: room.seats.P1
-        ? { connected: room.seats.P1.connected }
-        : null,
-      P2: room.seats.P2
-        ? { connected: room.seats.P2.connected }
-        : null,
+      P1: seatView(room.seats.P1),
+      P2: seatView(room.seats.P2),
     },
   };
+}
+
+/** Clear rooms map — tests only. */
+export function __resetRoomsForTests(): void {
+  rooms.clear();
 }

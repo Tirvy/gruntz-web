@@ -36,5 +36,12 @@
 ## Phase 4: Polish and deployment
 Responsive layout, keyboard accessibility, logging, health checks, HTTPS/WebSocket hosting, and persistence only if required.
 
+## Phase 5: Computer opponent
+1. Expose `legalCommands` from the engine.
+2. Add `@gruntz/game-ai` look-ahead chooser over legal commands.
+3. Local vs-computer mode in the lobby (Attacker or Defender).
+4. Online empty-seat computer played authoritatively by the server.
+5. Acceptance coverage for local setup vs computer.
+
 ## MVP scope
-Include hotseat, online rooms, two-player rules, event log, scoring, and HQ capture. Defer AI, matchmaking, spectators, rankings, replays, and complex animation.
+Include hotseat, online rooms, computer opponent, two-player rules, event log, scoring, and HQ capture. Defer matchmaking, spectators, rankings, replays, and complex animation.

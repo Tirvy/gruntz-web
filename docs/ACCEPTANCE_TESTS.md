@@ -90,3 +90,9 @@ Covered by Vitest (`packages/game-data`, `packages/game-engine`) unless noted. O
 - [x] Invalid commands do not mutate state.
 - [x] Accepted commands update server state before broadcast.
 - [x] Reconnecting clients receive current authoritative state.
+
+## Computer opponent
+- [x] `legalCommands` lists only commands that `applyCommand` accepts.
+- [x] Computer chooses only legal commands; never invents rules or draw agreement.
+- [x] Local vs-computer: human can play Attacker; after three setup deploys, computer finishes Defender setup and pattern choice appears.
+- [x] Online: empty seat can be filled by a server-controlled computer; humans cannot submit for that seat.

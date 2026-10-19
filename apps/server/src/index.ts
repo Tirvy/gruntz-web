@@ -2,20 +2,25 @@ import cors from "cors";
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
+import { chooseCommand } from "@gruntz/game-ai";
 import type { GameCommand } from "@gruntz/game-engine";
 import type { PlayerId } from "@gruntz/game-data";
 import {
+  addComputerOpponent,
   applyRoomCommand,
   bindSocket,
+  computerSeat,
   createRoom,
   getRoom,
   joinRoom,
   markDisconnected,
   publicRoomView,
   reconnectRoom,
+  type Room,
 } from "./rooms.js";
 
 const PORT = Number(process.env.PORT ?? 3001);
+const AI_STEP_MS = 350;
 
 const app = express();
 app.use(cors());
@@ -34,6 +39,45 @@ const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: { origin: "*" },
 });
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function shouldComputerAct(room: Room, aiPlayer: PlayerId): boolean {
+  return (
+    room.state.phase !== "game-over" &&
+    computerSeat(room) === aiPlayer &&
+    room.state.activePlayer === aiPlayer
+  );
+}
+
+async function runComputerTurns(room: Room): Promise<void> {
+  if (room.aiRunning) return;
+  const aiPlayer = computerSeat(room);
+  if (!aiPlayer) return;
+  if (!shouldComputerAct(room, aiPlayer)) return;
+
+  room.aiRunning = true;
+  try {
+    while (shouldComputerAct(room, aiPlayer)) {
+      await delay(AI_STEP_MS);
+      if (!shouldComputerAct(room, aiPlayer)) break;
+
+      const cmd = chooseCommand(room.state);
+      if (!cmd) break;
+      const result = applyRoomCommand(room, aiPlayer, cmd);
+      if (!result.ok) break;
+      io.to(room.code).emit("room:update", publicRoomView(room));
+    }
+  } finally {
+    room.aiRunning = false;
+  }
+}
+
+function scheduleComputer(room: Room): void {
+  void runComputerTurns(room);
+}
 
 io.on("connection", (socket) => {
   socket.on(
@@ -60,6 +104,7 @@ io.on("connection", (socket) => {
         room: view,
       });
       socket.to(result.room.code).emit("room:update", view);
+      scheduleComputer(result.room);
     },
   );
 
@@ -87,6 +132,40 @@ io.on("connection", (socket) => {
         room: view,
       });
       socket.to(result.room.code).emit("room:update", view);
+      scheduleComputer(result.room);
+    },
+  );
+
+  socket.on(
+    "room:add-computer",
+    (
+      payload: { humanSide?: PlayerId } | undefined,
+      ack?: (response: unknown) => void,
+    ) => {
+      const code = socket.data.roomCode as string | undefined;
+      const playerId = socket.data.playerId as PlayerId | undefined;
+      if (!code || !playerId) {
+        ack?.({ ok: false, error: "Not seated in a room" });
+        return;
+      }
+      const room = getRoom(code);
+      if (!room) {
+        ack?.({ ok: false, error: "Room not found" });
+        return;
+      }
+      const result = addComputerOpponent(room, playerId, payload?.humanSide);
+      if (!result.ok) {
+        ack?.({ ok: false, error: result.error });
+        return;
+      }
+      if (result.playerId !== playerId) {
+        socket.data.playerId = result.playerId;
+        bindSocket(room, result.playerId, socket.id);
+      }
+      const view = publicRoomView(room);
+      io.to(code).emit("room:update", view);
+      ack?.({ ok: true, playerId: result.playerId, room: view });
+      scheduleComputer(room);
     },
   );
 
@@ -107,6 +186,10 @@ io.on("connection", (socket) => {
         ack?.({ ok: false, error: "Room not found" });
         return;
       }
+      if (room.seats[playerId]?.kind === "computer") {
+        ack?.({ ok: false, error: "Computer seat cannot submit commands" });
+        return;
+      }
       const result = applyRoomCommand(room, playerId, payload.command);
       if (!result.ok) {
         ack?.({ ok: false, error: result.error });
@@ -115,6 +198,7 @@ io.on("connection", (socket) => {
       const view = publicRoomView(room);
       io.to(code).emit("room:update", view);
       ack?.({ ok: true, room: view, events: result.events });
+      scheduleComputer(room);
     },
   );
 

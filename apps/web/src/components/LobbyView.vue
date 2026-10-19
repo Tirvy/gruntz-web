@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import type { PlayerId } from "@gruntz/game-data";
 
 const props = defineProps<{
   startHotseat: () => void;
+  startAi: (humanSide: PlayerId) => void;
   createRoom: () => Promise<void>;
   joinRoom: (code: string) => Promise<void>;
 }>();
@@ -10,6 +12,7 @@ const props = defineProps<{
 const joinCode = ref("");
 const busy = ref(false);
 const error = ref<string | null>(null);
+const aiSide = ref<PlayerId>("P1");
 
 async function run(action: () => Promise<void> | void) {
   busy.value = true;
@@ -27,7 +30,10 @@ async function run(action: () => Promise<void> | void) {
 <template>
   <div class="lobby panel">
     <h1>Gruntz</h1>
-    <p>Browser PvP — hotseat or online rooms with an authoritative server.</p>
+    <p>
+      Browser play — hotseat, computer opponent, or online rooms with an
+      authoritative server.
+    </p>
     <div class="lobby-actions">
       <button
         data-testid="hotseat"
@@ -36,6 +42,29 @@ async function run(action: () => Promise<void> | void) {
       >
         Start hotseat
       </button>
+
+      <div class="lobby-row">
+        <label class="token-box" style="margin: 0; flex: 1">
+          You play as
+          <select
+            v-model="aiSide"
+            data-testid="ai-side"
+            aria-label="Side against computer"
+            style="margin-left: 0.5rem"
+          >
+            <option value="P1">Attacker (P1)</option>
+            <option value="P2">Defender (P2)</option>
+          </select>
+        </label>
+        <button
+          data-testid="play-ai"
+          :disabled="busy"
+          @click="run(() => props.startAi(aiSide))"
+        >
+          Play vs computer
+        </button>
+      </div>
+
       <button
         class="secondary"
         data-testid="create-room"

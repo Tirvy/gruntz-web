@@ -11,6 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@gruntz/game-ai": "workspace:*",
     "@gruntz/game-data": "workspace:*",
     "@gruntz/game-engine": "workspace:*",
     "socket.io-client": "^4.8.1",

@@ -90,4 +90,4 @@ The “(3)” on Fighter and Bomber cards is the shared per-player aircraft pool
 - There is no maximum of two active attachments of each type. Physical inventory alone limits how many can be in play.
 
 ## Digital-only features
-Online rooms, hotseat mode, reconnects, mutual draw by agreement, Skip action when no legal Move/Deploy exists for the current slot (R-12), UI effects, optional timers, rematches, and persistence are product features. Aside from recorded product decisions such as R-12, they must not silently alter game outcomes.
+Online rooms, hotseat mode, computer opponent (local or filling an online seat), reconnects, mutual draw by agreement, Skip action when no legal Move/Deploy exists for the current slot (R-12), UI effects, optional timers, rematches, and persistence are product features. The computer only selects legal engine commands and must not silently alter game outcomes. Aside from recorded product decisions such as R-12, they must not silently alter game outcomes.

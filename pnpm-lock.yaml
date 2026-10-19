@@ -17,6 +17,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@gruntz/game-ai':
+        specifier: workspace:*
+        version: link:../../packages/game-ai
       '@gruntz/game-data':
         specifier: workspace:*
         version: link:../../packages/game-data
@@ -48,9 +51,15 @@ importers:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.5)
 
   apps/web:
     dependencies:
+      '@gruntz/game-ai':
+        specifier: workspace:*
+        version: link:../../packages/game-ai
       '@gruntz/game-data':
         specifier: workspace:*
         version: link:../../packages/game-data
@@ -79,6 +88,22 @@ importers:
       vue-tsc:
         specifier: ^2.1.10
         version: 2.2.12(typescript@5.9.3)
+
+  packages/game-ai:
+    dependencies:
+      '@gruntz/game-data':
+        specifier: workspace:*
+        version: link:../game-data
+      '@gruntz/game-engine':
+        specifier: workspace:*
+        version: link:../game-engine
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.5)
 
   packages/game-data:
     devDependencies:

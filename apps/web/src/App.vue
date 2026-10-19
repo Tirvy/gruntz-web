@@ -12,23 +12,24 @@ const {
   legalDeploySpaces,
   skipAvailable,
   startHotseat,
+  startAi,
   returnToLobby,
   submit,
   createOnlineRoom,
   joinOnlineRoom,
+  addComputerOpponent,
 } = useSession();
 
 function onSelectUnit(unitId: string) {
   const unit = session.state.units.find((u) => u.id === unitId);
   if (!unit) return;
-  if (session.mode === "online" && unit.owner !== session.playerId) return;
-  if (session.mode === "hotseat" && unit.owner !== session.state.activePlayer) {
-    // Still allow selecting own units for the active player only
+  if (session.mode === "online" || session.mode === "ai") {
+    if (unit.owner !== session.playerId) return;
+    if (session.playerId !== session.state.activePlayer) return;
   }
-  if (unit.owner !== session.state.activePlayer && session.mode === "hotseat") {
+  if (session.mode === "hotseat" && unit.owner !== session.state.activePlayer) {
     return;
   }
-  if (session.mode === "online" && unit.owner !== session.playerId) return;
   session.selectedUnitId = unitId;
   session.deployUnitType = null;
   session.error = null;
@@ -36,10 +37,6 @@ function onSelectUnit(unitId: string) {
 
 async function onSelectSpace(spaceId: string) {
   const s = session.state;
-  const player =
-    session.mode === "online" && session.playerId
-      ? session.playerId
-      : s.activePlayer;
 
   if (session.selectedUnitId && currentSlot(s) === "move") {
     await submit({
@@ -85,6 +82,10 @@ function setDeployType(type: UnitType | null) {
 function setAttachment(attachment: AttachmentType | null) {
   session.deployAttachment = attachment;
 }
+
+async function onAddComputer() {
+  await addComputerOpponent();
+}
 </script>
 
 <template>
@@ -92,6 +93,7 @@ function setAttachment(attachment: AttachmentType | null) {
     <LobbyView
       v-if="session.mode === 'lobby'"
       :start-hotseat="startHotseat"
+      :start-ai="startAi"
       :create-room="createOnlineRoom"
       :join-room="joinOnlineRoom"
     />
@@ -112,6 +114,7 @@ function setAttachment(attachment: AttachmentType | null) {
       @accept-draw="submit({ type: 'ACCEPT_DRAW' })"
       @rematch="submit({ type: 'REMATCH' })"
       @lobby="returnToLobby"
+      @add-computer="onAddComputer"
     />
   </div>
 </template>

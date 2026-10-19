@@ -1,4 +1,5 @@
 import { computed, reactive, ref } from "vue";
+import { chooseCommand } from "@gruntz/game-ai";
 import {
   applyCommand,
   canSkip,
@@ -14,7 +15,12 @@ import {
 import type { AttachmentType, PlayerId, UnitType } from "@gruntz/game-data";
 import { io, type Socket } from "socket.io-client";
 
-export type Mode = "lobby" | "hotseat" | "online";
+export type Mode = "lobby" | "hotseat" | "online" | "ai";
+
+export type SeatPublic = {
+  connected: boolean;
+  kind: "human" | "computer";
+} | null;
 
 export interface Session {
   mode: Mode;
@@ -26,10 +32,12 @@ export interface Session {
   deployAttachment: AttachmentType | null;
   roomCode: string | null;
   playerId: PlayerId | null;
+  computerPlayerId: PlayerId | null;
+  aiThinking: boolean;
   token: string | null;
   seats: {
-    P1: { connected: boolean } | null;
-    P2: { connected: boolean } | null;
+    P1: SeatPublic;
+    P2: SeatPublic;
   };
 }
 
@@ -43,15 +51,33 @@ const session = reactive<Session>({
   deployAttachment: null,
   roomCode: null,
   playerId: null,
+  computerPlayerId: null,
+  aiThinking: false,
   token: null,
   seats: { P1: null, P2: null },
 });
 
 let socket: Socket | null = null;
+let aiRunId = 0;
+
+const AI_STEP_MS = 350;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function opponent(player: PlayerId): PlayerId {
+  return player === "P1" ? "P2" : "P1";
+}
 
 export function useSession() {
   const viewingPlayer = computed<PlayerId>(() => {
-    if (session.mode === "online" && session.playerId) return session.playerId;
+    if (
+      (session.mode === "online" || session.mode === "ai") &&
+      session.playerId
+    ) {
+      return session.playerId;
+    }
     return session.state.activePlayer;
   });
 
@@ -80,16 +106,45 @@ export function useSession() {
   }
 
   function startHotseat() {
+    aiRunId += 1;
+    session.aiThinking = false;
     session.mode = "hotseat";
     session.state = createGame();
     session.events = [];
     session.roomCode = null;
     session.playerId = null;
+    session.computerPlayerId = null;
     session.token = null;
     resetLocalUi();
   }
 
+  function startAi(humanSide: PlayerId = "P1") {
+    aiRunId += 1;
+    session.mode = "ai";
+    session.state = createGame();
+    session.events = [];
+    session.roomCode = null;
+    session.playerId = humanSide;
+    session.computerPlayerId = opponent(humanSide);
+    session.token = null;
+    session.aiThinking = false;
+    session.seats = {
+      P1:
+        humanSide === "P1"
+          ? { connected: true, kind: "human" }
+          : { connected: true, kind: "computer" },
+      P2:
+        humanSide === "P2"
+          ? { connected: true, kind: "human" }
+          : { connected: true, kind: "computer" },
+    };
+    resetLocalUi();
+    void runComputerTurns();
+  }
+
   function returnToLobby() {
+    aiRunId += 1;
+    session.aiThinking = false;
     socket?.disconnect();
     socket = null;
     session.mode = "lobby";
@@ -97,6 +152,7 @@ export function useSession() {
     session.events = [];
     session.roomCode = null;
     session.playerId = null;
+    session.computerPlayerId = null;
     session.token = null;
     session.seats = { P1: null, P2: null };
     resetLocalUi();
@@ -115,9 +171,55 @@ export function useSession() {
     return true;
   }
 
+  async function runComputerTurns() {
+    if (session.mode !== "ai" || !session.computerPlayerId) return;
+    const run = ++aiRunId;
+    while (
+      session.mode === "ai" &&
+      run === aiRunId &&
+      session.state.phase !== "game-over" &&
+      session.state.activePlayer === session.computerPlayerId
+    ) {
+      session.aiThinking = true;
+      await delay(AI_STEP_MS);
+      if (session.mode !== "ai" || run !== aiRunId) break;
+
+      const cmd = chooseCommand(session.state);
+      if (!cmd) {
+        session.error = "Computer has no legal command";
+        break;
+      }
+      const ok = applyLocal(session.computerPlayerId, cmd);
+      if (!ok) break;
+    }
+    if (run === aiRunId) {
+      session.aiThinking = false;
+    }
+  }
+
   async function submit(command: GameCommand) {
     if (session.mode === "hotseat") {
       return applyLocal(session.state.activePlayer, command);
+    }
+    if (session.mode === "ai") {
+      if (!session.playerId) {
+        session.error = "No human seat";
+        return false;
+      }
+      if (
+        command.type !== "REMATCH" &&
+        command.type !== "PROPOSE_DRAW" &&
+        command.type !== "ACCEPT_DRAW" &&
+        session.state.activePlayer !== session.playerId
+      ) {
+        session.error = "It is not your turn";
+        return false;
+      }
+      const ok = applyLocal(session.playerId, command);
+      if (ok) {
+        await runComputerTurns();
+      }
+      return ok;
     }
     if (session.mode === "online") {
       if (!socket || !session.playerId) {
@@ -208,6 +310,7 @@ export function useSession() {
           }
           session.mode = "online";
           session.playerId = response.playerId ?? null;
+          session.computerPlayerId = null;
           session.token = response.token ?? null;
           if (response.token) {
             localStorage.setItem(
@@ -223,6 +326,47 @@ export function useSession() {
           }
           resetLocalUi();
           resolve();
+        },
+      );
+    });
+  }
+
+  async function addComputerOpponent(humanSide?: PlayerId) {
+    if (!socket || session.mode !== "online") {
+      session.error = "Not in an online room";
+      return false;
+    }
+    return await new Promise<boolean>((resolve) => {
+      socket!.emit(
+        "room:add-computer",
+        humanSide ? { humanSide } : {},
+        (response: {
+          ok: boolean;
+          error?: string;
+          room?: {
+            code: string;
+            state: GameState;
+            events: GameEvent[];
+            seats: Session["seats"];
+          };
+          playerId?: PlayerId;
+        }) => {
+          if (!response?.ok) {
+            session.error = response?.error ?? "Could not add computer";
+            resolve(false);
+            return;
+          }
+          if (response.playerId) {
+            session.playerId = response.playerId;
+          }
+          if (response.room) {
+            session.roomCode = response.room.code;
+            session.state = response.room.state;
+            session.events = response.room.events;
+            session.seats = response.room.seats;
+          }
+          session.error = null;
+          resolve(true);
         },
       );
     });
@@ -274,10 +418,12 @@ export function useSession() {
     legalDeploySpaces,
     skipAvailable,
     startHotseat,
+    startAi,
     returnToLobby,
     submit,
     createOnlineRoom,
     joinOnlineRoom,
+    addComputerOpponent,
     tryReconnect,
     joinCode: ref(""),
   };

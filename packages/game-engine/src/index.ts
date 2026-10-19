@@ -20,6 +20,7 @@ export {
   canSkip,
   deployOptions,
   hasAnyLegalMove,
+  legalCommands,
   legalMoveDestinations,
 } from "./legal.js";
 export { hasAnyLegalDeploy, legalDeployDestinations } from "./deploy.js";

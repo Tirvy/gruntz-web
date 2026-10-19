@@ -8,6 +8,7 @@ import { applyCommand } from "./applyCommand.js";
 import { createGame } from "./createGame.js";
 import {
   canSkip,
+  legalCommands,
   legalMoveDestinations,
 } from "./legal.js";
 import type { GameCommand, GameState } from "./types.js";
@@ -615,6 +616,66 @@ describe("map occupancy layers", () => {
   it("keeps ground and air occupancy separate", () => {
     expect(BOARD_BY_ID.get(spaceId(2, 0))?.terrain).toBe("air");
     expect(BOARD_BY_ID.get(spaceId(2, 1))?.terrain).toBe("ground");
+  });
+});
+
+describe("legalCommands", () => {
+  it("lists only applying commands in setup", () => {
+    const s = createGame();
+    const cmds = legalCommands(s);
+    expect(cmds.length).toBeGreaterThan(0);
+    for (const cmd of cmds) {
+      const result = applyCommand(s, s.activePlayer, cmd);
+      expect(result.ok, result.error?.message).toBe(true);
+    }
+    expect(cmds.every((c) => c.type === "DEPLOY")).toBe(true);
+    expect(
+      cmds.some(
+        (c) =>
+          c.type === "DEPLOY" && c.destinationId === "2,3", // Control Point
+      ),
+    ).toBe(false);
+  });
+
+  it("lists pattern choices after setup", () => {
+    const s = finishSetup();
+    const cmds = legalCommands(s);
+    expect(cmds).toEqual([
+      { type: "CHOOSE_PATTERN", pattern: "1M2D" },
+      { type: "CHOOSE_PATTERN", pattern: "2M1D" },
+    ]);
+    for (const cmd of cmds) {
+      expect(applyCommand(s, "P1", cmd).ok).toBe(true);
+    }
+  });
+
+  it("lists moves that apply; excludes draw/rematch", () => {
+    let s = finishSetup();
+    s = act(s, "P1", { type: "CHOOSE_PATTERN", pattern: "1M2D" });
+    const cmds = legalCommands(s);
+    expect(cmds.length).toBeGreaterThan(0);
+    expect(cmds.every((c) => c.type === "MOVE")).toBe(true);
+    expect(cmds.some((c) => c.type === "PROPOSE_DRAW")).toBe(false);
+    for (const cmd of cmds) {
+      expect(applyCommand(s, "P1", cmd).ok).toBe(true);
+    }
+  });
+
+  it("returns SKIP when no legal move exists", () => {
+    let s = finishSetup();
+    // Clear all units belonging to P1 so no moves exist
+    s = {
+      ...s,
+      units: s.units.filter((u) => u.owner !== "P1"),
+      phase: "act",
+      pattern: "1M2D",
+      slots: ["move", "deploy", "deploy"],
+      slotIndex: 0,
+      activePlayer: "P1",
+    };
+    expect(canSkip(s, "P1")).toBe(true);
+    expect(legalCommands(s)).toEqual([{ type: "SKIP" }]);
+    expect(applyCommand(s, "P1", { type: "SKIP" }).ok).toBe(true);
   });
 });
 
