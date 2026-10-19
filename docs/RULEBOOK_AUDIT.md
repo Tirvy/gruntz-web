@@ -1,36 +1,36 @@
 # Rulebook Audit
 
-**Status:** Working audit based on the supplied draft and the available rulebook summary. Verify source pages and board artwork before release.
+**Status:** Audited against `docs/Gruntz_rulebook_v14.pdf` (2026-10-19). Specs in `GAME_RULES.md` and `MAP_SPEC.md` are the working authority for implementation.
 
-## Corrections
-1. **Attachment lifecycle:** The draft incorrectly returned attachments to the available pool when their vehicle was destroyed. Correct behavior: vehicle and attached equipment are permanently removed together.
-2. **Unsupported active attachment cap:** The draft's maximum of two active attachments of each type is not supported by the available source. Physical inventory counts do not prove a simultaneous active cap. Remove the cap unless a specific rulebook passage confirms it.
-3. **Control Point scoring:** Only Gruntz and Captains score Control Points.
+## Corrections from earlier draft specs
+1. **Attachment lifecycle:** Vehicle and attached equipment are permanently removed together. Attachments do not return to Reinforcements.
+2. **Unsupported active attachment cap:** There is no “maximum two active attachments of each type.” Inventory counts alone limit attachments in play.
+3. **Control Point scoring:** Only Gruntz and Captains score. Stars are awarded after Deploy actions, are cumulative, and are not lost later.
 4. **HQ capture:** Only a Captain entering the enemy HQ triggers immediate victory.
-5. **Map semantics:** `x` is an inaccessible cell inside the rectangular map, not an out-of-bounds coordinate.
-6. **Flight paths:** the user has supplied an explicit `FLIGHT_PATHS` array with 13 paths, 10 endpoint coordinates, and per-path `intersectedGroundTiles`. This fills the missing path-geometry data in the draft. Directionality, action cost, target ordering, and Anti-Air blocking semantics still need confirmation.
+5. **Map semantics:** `x` is an inaccessible cell inside the rectangular map, not out-of-bounds. The 9×7 matrix matches the v14 artwork.
+6. **Aircraft combat:** Earlier drafts incorrectly treated air attacks like ground attacks (stop at first eligible target) and left path direction, action cost, pass-through, and Anti-Air open. Confirmed: one bidirectional path per Move; destroy every eligible ground unit along `intersectedGroundTiles`; pass through non-targets; Anti-Air blocks the entire path; air-vs-air only at the destination endpoint.
+7. **Aircraft pool:** Shared 3 deployments per player per game (choose Fighter or Bomber at deploy). Destruction does not free a slot. The “(3)” on both cards is that shared pool.
+8. **Setup:** Attacker deploys all 3 units first, then Defender; Attacker takes the first turn. Friendly HQ is Backline for ground deployment.
+9. **Backline air spaces:** Only the three back-edge clouds per player are deployable (product decision). Flank clouds remain flight endpoints only.
+10. **Captain drag:** Adjacent friendly Gruntz move one space in the same direction if legal; they may attack; blocked Gruntz stay. Keep resolution in a dedicated function.
 
-## Rules that broadly align with the supplied summary
+## Rules confirmed by v14
 - Two players: Attacker and Defender.
-- Three actions: either 1 Move + 2 Deploy or 2 Move + 1 Deploy; all Move actions before Deploy actions.
+- Three actions: 1 Move + 2 Deploy or 2 Move + 1 Deploy; all Moves before Deploys.
 - Grunt/Captain move one adjacent ground space, orthogonal or diagonal.
 - Tank moves up to two orthogonal spaces in a straight line; Truck up to three straight spaces orthogonal or diagonal.
-- Ground attacks occur by moving into an eligible enemy space.
-- Fighter and Bomber have different target lists.
-- Anti-Air blocks enemy aircraft movement on affected paths.
-- Gruntz and Captains return to Reinforcements when destroyed; vehicles and aircraft are permanently removed.
+- Ground attacks occur by moving into an eligible enemy space and end that Move action.
+- Fighter and Bomber target lists as on the unit cards.
+- Anti-Air blocks enemy aircraft on paths through its space.
+- Gruntz and Captains return to Reinforcements when destroyed; vehicles (with attachments) and aircraft are permanently removed.
+- Cannon attacks all enemy ground units; Transport enables adjacent Grunt deployment; any attachment may go on Tank or Truck.
+- 13 flight paths connecting 10 air spaces; geometry in `MAP_SPEC.md` / `FLIGHT_PATHS`.
 
-## Unresolved questions
-- Captain drag: blocked paths, destination selection, and exact dragged-Grunt attack conditions.
-- Aircraft: whether each path is bidirectional and costs one Move action; target ordering/interception; passing targets that cannot be attacked; and aircraft-vs-aircraft interactions.
-- Anti-Air: does it block a node, edge, or path crossing?
-- Aircraft cap: total deployments per game or simultaneous aircraft; whether destruction frees allowance.
-- Initial setup: three starting units each and Attacker deploys first, as stated in an earlier summary, needs verification.
-- Attachment compatibility: which attachment types fit which vehicles.
-- Exact scoring timing and definition of “holding” a Control Point.
-- Whether a turn limit or additional draw condition exists.
-- Exact 9×7 board geometry; verify that the supplied 13 flight paths are complete and match the board artwork.
-- Unit and attachment inventory counts.
+## Remaining gaps
+- Product questions I-01 (spectators/reconnects/rematches), I-02 (persistence), and I-03 (timers) are outside the rulebook.
+
+## Digital product decisions (not in the printed rulebook)
+- **R-12 Skip action:** If the current Move or Deploy slot has no legal action of that type, the player may only choose Skip action. Skip is not available when a legal action exists.
 
 ## Implementation policy
-Do not resolve open questions by guessing. Record decisions in `OPEN_QUESTIONS.md`. Temporary prototype interpretations must be labeled provisional, isolated in configuration or dedicated functions, and covered by tests that can be updated later. Add rulebook page/section or board-image references when verified.
+Do not resolve remaining open questions by guessing. Record decisions in `OPEN_QUESTIONS.md`. Temporary prototype interpretations must be labeled provisional, isolated in configuration or dedicated functions, and covered by tests that can be updated later.

@@ -1,6 +1,6 @@
 # Gruntz Map Specification
 
-**Status:** Provisional. The 9×7 matrix is retained from the supplied draft but has not been verified against the original board artwork.
+**Status:** Confirmed against the board artwork and flight-path diagram in `docs/Gruntz_rulebook_v14.pdf`. Digital orientation places Attacker (P1) on the top / `h` side and Defender (P2) on the bottom / `q` side. The physical board is rotationally symmetric.
 
 ## Coordinates and matrix
 - Width 9 (`x=0..8`), height 7 (`y=0..6`), 63 cells.
@@ -23,15 +23,25 @@
 | Code | Meaning | Ownership / deployment | Occupancy and rules |
 |---|---|---|---|
 | `x` | Inaccessible cell | None; never deployable | Cannot be entered or crossed |
-| `f` | Air space | Deployment ownership must be explicit per node | Aircraft only; uses flight-path graph, not grid adjacency |
+| `f` | Air space | Deployment only on Backline air spaces (see below) | Aircraft only; uses flight-path graph, not grid adjacency |
 | `s` | P1 Backline ground | P1 ground units deploy here | Ground units |
-| `h` | P1 HQ | P1; draft treats it as P1 Backline | Ground units; P2 Captain entering wins for P2 |
+| `h` | P1 HQ | P1; **is** P1 Backline for deployment | Ground units; P2 Captain entering wins for P2 |
 | `t` | P2 Backline ground | P2 ground units deploy here | Ground units |
-| `q` | P2 HQ | P2; draft treats it as P2 Backline | Ground units; P1 Captain entering wins for P1 |
-| `p` | Control Point | No direct deployment | Ground units; Gruntz/Captains can score |
+| `q` | P2 HQ | P2; **is** P2 Backline for deployment | Ground units; P1 Captain entering wins for P1 |
+| `p` | Control Point | No direct deployment | Ground units; only Gruntz/Captains score |
 | `o` | Standard ground | No direct deployment except eligible Transport-based Grunt deployment | Ground units |
 
-Do not use the single-character tile code as the entire rules model. Terrain, owner, deployment eligibility, scoring role, and occupancy are distinct properties.
+### Backline air spaces
+Aircraft deploy only on the three clouds on that player’s back edge:
+
+| Player | Backline air spaces |
+|---|---|
+| P1 (top / `h`) | `(2,0)`, `(4,0)`, `(6,0)` |
+| P2 (bottom / `q`) | `(2,6)`, `(4,6)`, `(6,6)` |
+
+Flank air spaces `(0,2)`, `(8,2)`, `(0,4)`, and `(8,4)` are flight-path endpoints and may be occupied during play; they are **not** aircraft deployment spaces.
+
+Do not use the single-character tile code as the entire rules model. Terrain, owner, deployment eligibility, scoring roleole, and occupancy are distinct properties.
 
 ## Recommended data model
 ```ts
@@ -53,36 +63,36 @@ interface AirSpace {
   id: string;
   x: number;
   y: number;
-  deployableBy: PlayerId[];
+  deployableBy: PlayerId[]; // empty for flank nodes; one player for back-edge nodes
 }
 interface FlightPath {
   id: string;
-  from: string;
-  to: string;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  type: "HORIZONTAL" | "VERTICAL" | "DIAGONAL";
+  intersectedGroundTiles: Array<{ x: number; y: number }>;
 }
 ```
-This is a proposed representation, not verified map data. If a coordinate needs both ground and air layers, model separate nodes/layers.
+If a coordinate needs both ground and air layers, model separate nodes/layers.
 
 ## Flight-path graph
 
-The supplied TypeScript `FLIGHT_PATHS` array is now the working source for the flight-path graph. It defines **13 paths** connecting the 10 air-space coordinates in the map. A path is a segment between two air-space endpoints and may intersect several ground tiles along the way. Therefore, “one flight path” does not necessarily mean one grid cell of movement.
+The TypeScript `FLIGHT_PATHS` array is the canonical path geometry. It defines **13 paths** connecting the 10 air-space coordinates. A path is a segment between two air-space endpoints and may intersect several ground tiles. Traversing one listed path is one aircraft Move action to the opposite endpoint; it is not necessarily one grid cell of movement.
 
 ### Air-space nodes
 
-The endpoints used by the supplied paths are:
-
 ```text
-(2,0) (4,0) (6,0)
-(0,2)             (8,2)
-(0,4)             (8,4)
-(2,6) (4,6) (6,6)
+(2,0) (4,0) (6,0)          ← P1 Backline air (deployable by P1)
+(0,2)             (8,2)    ← flank (not deployable)
+(0,4)             (8,4)    ← flank (not deployable)
+(2,6) (4,6) (6,6)          ← P2 Backline air (deployable by P2)
 ```
 
-These coordinates match the `f` positions in the provisional matrix.
+These coordinates match the `f` positions in the matrix.
 
 ### Canonical path data
 
-Coordinates are written as `(x,y)`. Unless the source rules say otherwise, do not assume a path is one-way merely because its `from` and `to` properties have an order. Directionality remains to be confirmed.
+Coordinates are written as `(x,y)`. Each path is **bidirectional**: an aircraft at either endpoint may traverse the path to the other endpoint in one Move action. Do not store duplicate reverse edges; treat `from`/`to` as unordered endpoints for legality.
 
 | ID | Type | From | To | Intersected ground tiles |
 |---|---|---|---|---|
@@ -102,16 +112,14 @@ Coordinates are written as `(x,y)`. Unless the source rules say otherwise, do no
 
 ### Movement and interception semantics
 
-The provided data establishes the path geometry and lists the ground tiles intersected by each path. It does **not by itself** fully establish all gameplay semantics. Before finalizing the engine, confirm:
+Confirmed from rulebook pg. 8 and this geometry:
 
-- Whether each path is traversable in both directions.
-- Whether an aircraft chooses a path between its current air-space node and a connected endpoint, and whether traversing that whole path consumes one Move action.
-- How to resolve multiple eligible targets along the same path: the supplied rules summary says an attack ends the Move action when an eligible target is encountered, but exact ordering should follow the rulebook/path geometry.
-- Whether an aircraft may pass over a ground unit it cannot attack, or must stop/is blocked.
-- Whether Anti-Air blocks a path whenever its attachment's ground tile appears in `intersectedGroundTiles`, and whether endpoint/other geometric cases need separate handling.
-- How aircraft-vs-aircraft encounters are represented, since `intersectedGroundTiles` contains ground coordinates while aircraft occupy air-space endpoints.
+- Traversing one complete listed path (either direction) consumes one Move action and ends on the opposite air-space endpoint.
+- Along the path, destroy every enemy ground unit on an `intersectedGroundTiles` coordinate that the aircraft can attack. Pass through other ground units without stopping.
+- Enemy Anti-Air blocks a path when the Anti-Air vehicle’s ground tile appears in `intersectedGroundTiles`. The aircraft cannot use that path for movement or attack. Endpoints are air spaces, so Anti-Air is never on an endpoint.
+- Aircraft-vs-aircraft combat is resolved only at the destination air-space endpoint, not via `intersectedGroundTiles`.
 
-Do not infer additional paths from nearby nodes. Use the supplied array as canonical path data, and keep any unconfirmed traversal or combat policy isolated in rules-engine functions.
+Do not infer additional paths from nearby nodes. Keep the array in canonical `packages/game-data` and import it from the engine and UI.
 
 ### Suggested TypeScript representation
 
@@ -125,18 +133,14 @@ export interface FlightPath {
 }
 ```
 
-The supplied `FLIGHT_PATHS` array should live in canonical `packages/game-data` and be imported by both the engine and UI. Avoid duplicating it in rendering code.
-
 ## Validation
 - Exactly 7 rows, each exactly 9 cells.
 - Reject unknown tile codes.
 - Exactly two HQs, one per player; exactly three Control Points.
 - Every air node has unique ID and valid coordinates.
 - Every flight-path endpoint references an existing air node; no duplicate edges.
-- Every deployment space has explicit ownership.
+- Back-edge air spaces have `deployableBy` set to the owning player; flank air spaces have empty `deployableBy`.
+- Every ground Backline / HQ deployment space has explicit ownership.
 - Inaccessible cells cannot be deployed to or traversed.
 - Ground and air occupancy are separate.
 - Rendered board and engine use the same canonical map data.
-
-## Verify before release
-Compare all 63 cells with the original board; confirm which `f` spaces are each player's Backline Air Spaces; record all flight-path edges and directionality; verify aircraft/ground spatial interactions; confirm HQ deployment eligibility and board orientation.

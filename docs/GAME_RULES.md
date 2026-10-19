@@ -1,76 +1,90 @@
 # Gruntz Digital Rules Specification
 
-**Status:** Working draft. Items marked **Needs confirmation** must not be silently treated as official rules.
+**Status:** Confirmed against `docs/Gruntz_rulebook_v14.pdf` (panels cited as pg. 2–8). Skip-action when no legal action exists is an explicit digital product decision (R-12).
 
 ## Players and victory
 - Two sides: Attacker (P1) and Defender (P2).
 - A player wins immediately when their Captain enters the opponent's HQ.
-- At the end of a turn, holding two of three Control Points earns 1 Victory Star; holding all three earns 2. Reaching 3 Stars wins.
-- Only Gruntz and Captains hold Control Points for scoring.
-- Mutual draw by agreement is a digital feature unless verified in the rulebook.
-- No turn limit is established by the current materials. Do not invent one.
+- After Deploy actions, holding two of three Control Points with Gruntz and/or Captain earns 1 Victory Star; holding all three earns 2. Stars are cumulative and are not lost later. Reaching 3 or more Stars wins immediately (including jumping from 2 to 4).
+- Only Gruntz and Captains hold Control Points for scoring. All units may occupy and move through Control Points and HQ spaces.
+- Mutual draw by agreement is a digital-only feature; the rulebook has no draw rule.
+- There is no turn limit. The cover “20'” is a play-time estimate, not a rules constraint.
 
 ## Board and occupancy
 - Ground spaces hold at most one ground unit; air spaces hold at most one aircraft.
 - Inaccessible cells cannot be entered, crossed, or used for deployment.
-- Aircraft use explicit flight-path connectivity. Never infer flight paths from grid adjacency.
+- Aircraft use the explicit flight-path graph in `MAP_SPEC.md`. Never infer flight paths from grid adjacency.
+
+## Setup
+1. Place the map with an HQ in front of each player. In the digital orientation, Attacker (P1) is the top / `h` side; Defender (P2) is the bottom / `q` side.
+2. Place the 5 Victory Stars next to the map.
+3. Each player gathers their pieces as Reinforcements.
+4. Choose Attacker and Defender (randomly or by declaration).
+5. Each player deploys 3 units from Reinforcements. The Attacker deploys all 3 first, then the Defender deploys all 3. Any mix is legal, including vehicles and aircraft. Placement follows the Deploy rules below on unoccupied Backline spaces.
+6. The Attacker takes the first turn of the game.
 
 ## Turn structure
-A normal turn has exactly three actions in one of two sequences:
+A normal turn has exactly three action slots in one of two sequences:
 1. 1 Move, then 2 Deploy; or
 2. 2 Move, then 1 Deploy.
-All Move actions must happen before Deploy actions. Each Move action selects one unit; two Move actions may use the same or different units. An immediate win ends the game even if actions remain.
+All Move slots come before Deploy slots. Each Move action selects one unit; two Move actions may use the same or different units. An immediate win ends the game even if slots remain.
 
-## Movement and combat
+**Skip action (digital decision R-12):** If the player has no legal action of the type required for the current slot (Move or Deploy), their only option for that slot is **Skip action**. Skip is not available when a legal action of that type exists. Skip does not change the slot type or allow substituting Deploy for Move (or the reverse). After all three slots are resolved (performed or skipped), score Control Points, then the opponent starts the next turn.
+
+## Ground movement and combat
+These rules apply to all units except aircraft.
+
 - **Grunt:** one adjacent ground space, orthogonal or diagonal. Attacks Gruntz, Captains, and Trucks.
-- **Captain:** one adjacent ground space, orthogonal or diagonal. Cannot attack; may hold Control Points; captures enemy HQ; moves adjacent friendly Gruntz with it when possible.
-- **Tank:** up to two spaces orthogonally in a straight line.
-- **Truck:** up to three spaces in a straight line, orthogonal or diagonal.
-- Ground combat occurs by moving into an eligible enemy's space. An eligible target is destroyed and that Move action ends.
-- A unit cannot move into/through friendly units, inaccessible cells, or enemies it cannot attack, except where an explicit rule states otherwise.
-- **Fighter:** attacks Gruntz, Captains, Trucks, Fighters, and Bombers.
-- **Bomber:** attacks Tanks and Trucks; cannot attack aircraft.
-- Aircraft use the explicit `FLIGHT_PATHS` graph documented in `MAP_SPEC.md`. A path connects two air-space endpoints and may intersect multiple ground tiles; traversing one listed path is therefore not necessarily movement by one grid cell.
-- Aircraft attack eligible ground targets by flying through their space along a path. The supplied path data lists `intersectedGroundTiles`, which provides the candidate ground tiles along each path.
-- Enemy Anti-Air blocks aircraft movement along affected flight paths. The exact blocking rule should be based on the attachment's ground coordinate and the path's intersection data, subject to confirmation of any endpoint or special cases.
-- The supplied path list defines 13 paths and 10 air-space endpoint coordinates. Do not infer extra connections from grid adjacency.
-
-**Still Needs confirmation:** whether paths are bidirectional; whether traversing a complete listed path consumes one Move action; how to order multiple targets along a path; whether aircraft can pass through targets they cannot attack; exact Anti-Air blocking semantics; and how aircraft-vs-aircraft encounters interact with path geometry.
+- **Captain:** one adjacent ground space, orthogonal or diagonal. Cannot attack; may hold Control Points; captures enemy HQ; drags adjacent friendly Gruntz (see Captain drag).
+- **Tank:** up to two spaces orthogonally in a straight line. Vulnerable only to Bombers and Cannon vehicles.
+- **Truck:** up to three spaces in a straight line, orthogonal or diagonal. Vulnerable to Gruntz, Cannon vehicles, Fighters, and Bombers.
+- Only one ground unit occupies each space.
+- When a ground unit moves into a space with an enemy unit it can attack, destroy that enemy. Attacking ends that Move action; another Move action is required to move and attack again in the same turn.
+- Ground units cannot move into or through spaces with units they cannot attack, which includes all friendly units.
+- A unit cannot move into or through inaccessible cells.
 
 ## Captain drag
-When a Captain moves, adjacent friendly Gruntz, including diagonally adjacent Gruntz, must move with it if possible. The supplied summary says dragged Gruntz may attack, but exact conditions and blocked-path resolution are **Needs confirmation**. Keep this logic isolated in a dedicated rules function. Do not encode guessed edge cases as authoritative.
+When a Captain moves one space, every adjacent friendly Grunt (including diagonally adjacent) must move with it if possible: each such Grunt moves one space in the **same direction** as the Captain, provided that destination is a legal Grunt move. Dragged Gruntz may attack by entering a space with an eligible enemy (Grunt, Captain, or Truck). A Grunt that cannot legally move stays put. Drag is part of the Captain’s single Move action. If a friendly Grunt remains on the Captain’s destination, the Captain move is illegal (the Captain cannot enter a friendly unit). Keep drag resolution in a dedicated rules function.
+
+## Air movement and combat
+Aircraft follow these rules instead of ground movement (pg. 8).
+
+- Aircraft always occupy air spaces and move along flight paths connecting them. Only one aircraft occupies each air space.
+- One Move action moves an aircraft along **one** listed flight path to a connected air-space endpoint. Paths are bidirectional; do not invent extra edges from grid adjacency.
+- While moving along a path, an aircraft may pass through any number of friendly ground units and enemy ground units it cannot attack. Destroy **each** enemy ground unit the aircraft moves through that it can attack. The move still ends on the destination air space.
+- An aircraft cannot move or attack along any flight path that passes through an enemy Anti-Air vehicle. Anti-Air blocks the entire path; it does not shoot aircraft down, and nothing on a blocked path is destroyed by the attempted flyover. Blocking is determined by the Anti-Air vehicle’s ground coordinate appearing in that path’s `intersectedGroundTiles`.
+- If an aircraft moves to an air space with an enemy aircraft it can attack, destroy that enemy aircraft and occupy the space. Fighters can attack Fighters and Bombers. Bombers cannot attack aircraft and therefore cannot enter an air space occupied by any aircraft.
+- Aircraft cannot move into air spaces with aircraft they cannot attack, which includes all friendly aircraft.
+- **Fighter:** attacks Gruntz, Captains, Trucks, Fighters, and Bombers.
+- **Bomber:** attacks Tanks and Trucks; cannot attack aircraft.
 
 ## Deploy actions
-- Deploy one unit from available reinforcements to a legal, unoccupied space.
-- No direct deployment onto Control Points.
-- Ground units deploy on their own Backline or own HQ (HQ-as-Backline needs source verification).
-- Gruntz may also deploy on legal, non-Control-Point ground spaces adjacent to a friendly Transport.
-- Aircraft deploy only on their own Backline Air Spaces.
-- The supplied draft states at most three aircraft deployments per player per game. Whether this means deployments or simultaneous aircraft, and whether destruction frees allowance, is **Needs confirmation**.
-- Tank/Truck deployments require an attachment choice, but legal vehicle/attachment combinations must be verified before encoding.
+- Deploy one unit from available Reinforcements to a legal, unoccupied space. Units can never be deployed in occupied spaces or directly onto Control Points.
+- Ground units deploy on friendly Backline spaces, **including the friendly HQ**.
+- Gruntz may also deploy on legal, unoccupied ground spaces adjacent to a friendly Transport (including diagonally), except Control Points. That adjacent space need not be Backline. Deploying a Grunt onto the enemy HQ this way does not capture it.
+- Aircraft deploy only on their own Backline air spaces: the three clouds on that player’s back edge (see `MAP_SPEC.md`). Choose Fighter or Bomber at deployment.
+- Each player may deploy only **3 total aircraft per game** (shared Fighter/Bomber pool). Destruction permanently removes the aircraft and does not free a deployment slot.
+- When deploying a Tank or Truck, choose an available attachment from Reinforcements. Cannon, Transport, and Anti-Air may attach to either base. A vehicle cannot be deployed if no attachment remains available.
+- If a player has no units of a given type left in Reinforcements, they cannot deploy that type.
 
 ## Units and removal
-| Unit | Draft inventory | Special rules | If destroyed |
+| Unit | Inventory | Special rules | If destroyed |
 |---|---:|---|---|
 | Grunt | 5 | Holds Control Points; attacks Gruntz, Captains, Trucks | Returns to Reinforcements |
 | Captain | 1 | Cannot attack; holds Control Points; captures enemy HQ; drags Gruntz | Returns to Reinforcements |
-| Tank | 3 | Vulnerable only to Bombers and Cannon vehicles, per supplied draft | Permanently removed with attachment |
-| Truck | 2 | Vulnerable to Gruntz, Cannon vehicles, Fighters, Bombers, per supplied draft | Permanently removed with attachment |
+| Tank | 3 | Vulnerable only to Bombers and Cannon vehicles | Permanently removed with attachment |
+| Truck | 2 | Vulnerable to Gruntz, Cannon vehicles, Fighters, Bombers | Permanently removed with attachment |
 | Fighter | Shared aircraft pool of 3 | Attacks Gruntz, Captains, Trucks, Fighters, Bombers | Permanently removed |
 | Bomber | Shared aircraft pool of 3 | Attacks Tanks and Trucks; cannot attack aircraft | Permanently removed |
 
-The aircraft pool is shared between Fighter and Bomber types in the supplied draft. Verify whether the limit is a per-game deployment allowance.
+The “(3)” on Fighter and Bomber cards is the shared per-player aircraft pool, not 3 of each type.
 
 ## Attachments
-- **Cannon:** lets its vehicle attack enemy ground units; exact target/vulnerability interactions follow the source rulebook.
-- **Transport:** cannot attack; enables friendly Gruntz to deploy adjacent to it on legal spaces.
-- **Anti-Air:** cannot attack; blocks enemy aircraft movement as defined by the confirmed flight-path model.
-- Supplied inventory: 3 Cannons, 2 Anti-Air, 2 Transport per player.
-- **Correction:** when a vehicle is destroyed, its attached equipment is permanently removed with it. Do not return the attachment to the available pool.
-- **Correction:** remove the unsupported “maximum two active attachments of each type” rule unless an authoritative source confirms it.
-
-## Initial setup
-A prior summary states each player initially deploys three units and Attacker deploys first. Verify this against the original rulebook before hard-coding. Keep setup configurable until confirmed.
+- **Cannon (3):** lets its vehicle attack all enemy ground units.
+- **Transport (2):** cannot attack; enables friendly Gruntz to deploy adjacent to it on legal non-Control-Point spaces (including diagonally).
+- **Anti-Air (2):** cannot attack; blocks enemy aircraft movement along all flight paths that pass through its ground space.
+- When a vehicle is destroyed, its attached equipment is permanently removed with it. Do not return the attachment to Reinforcements.
+- There is no maximum of two active attachments of each type. Physical inventory alone limits how many can be in play.
 
 ## Digital-only features
-Online rooms, hotseat mode, reconnects, mutual draw by agreement (unless rulebook-confirmed), UI effects, optional timers, rematches, and persistence are product features. They must not silently alter game outcomes.
+Online rooms, hotseat mode, reconnects, mutual draw by agreement, Skip action when no legal Move/Deploy exists for the current slot (R-12), UI effects, optional timers, rematches, and persistence are product features. Aside from recorded product decisions such as R-12, they must not silently alter game outcomes.
