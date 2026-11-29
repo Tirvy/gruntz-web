@@ -96,3 +96,11 @@ Covered by Vitest (`packages/game-data`, `packages/game-engine`) unless noted. O
 - [x] Computer chooses only legal commands; never invents rules or draw agreement.
 - [x] Local vs-computer: human can play Attacker; after three setup deploys, computer finishes Defender setup and pattern choice appears.
 - [x] Online: empty seat can be filled by a server-controlled computer; humans cannot submit for that seat.
+- [x] Four opening strategies (Captain Blitz, Control Sweep, Armored Push, Air Superiority) each deploy their planned setup and preferred first-turn pattern.
+- [x] Local lobby offers an opening selector with Adaptive as the default and Random as a variety option; online computer plans are refreshed on rematch.
+- [x] Deterministic AI-vs-AI self-play games use only legal commands and never request a draw or rematch.
+- [x] The AI takes immediate wins, blocks an open HQ, escapes a hanging Captain, captures a reachable enemy Captain, and contests free Control Points.
+- [x] Seeded self-play duels are symmetric: identical profiles score exactly 50% across side and opening swaps.
+- [x] The Defender reads the Attacker's setup and starts its self-play-derived counter-plan, persisting that plan after setup.
+- [x] The seeded matchup matrix derives Control Sweep as the best or tied-best Defender plan against every Attacker opening.
+- [x] The self-play arena and tuning CLI are runnable without changing engine or authority rules.

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { PlayerId } from "@gruntz/game-data";
+import { OPENINGS, type OpeningId } from "@gruntz/game-ai";
 
 const props = defineProps<{
   startHotseat: () => void;
-  startAi: (humanSide: PlayerId) => void;
+  startAi: (humanSide: PlayerId, selection?: OpeningId | "random") => void;
   createRoom: () => Promise<void>;
   joinRoom: (code: string) => Promise<void>;
 }>();
@@ -13,6 +14,17 @@ const joinCode = ref("");
 const busy = ref(false);
 const error = ref<string | null>(null);
 const aiSide = ref<PlayerId>("P1");
+const aiOpening = ref<OpeningId | "adaptive" | "random">("adaptive");
+
+function startComputer() {
+  const selection =
+    aiOpening.value === "adaptive"
+      ? undefined
+      : aiOpening.value === "random"
+        ? "random"
+        : aiOpening.value;
+  return props.startAi(aiSide.value, selection);
+}
 
 async function run(action: () => Promise<void> | void) {
   busy.value = true;
@@ -56,10 +68,31 @@ async function run(action: () => Promise<void> | void) {
             <option value="P2">Defender (P2)</option>
           </select>
         </label>
+        <label class="token-box" style="margin: 0; flex: 1">
+          Computer opening
+          <select
+            v-model="aiOpening"
+            data-testid="ai-opening"
+            aria-label="Computer opening strategy"
+            style="margin-left: 0.5rem"
+          >
+            <option value="adaptive">Adaptive (recommended)</option>
+            <option value="random">Random (variety)</option>
+            <option
+              v-for="opening in OPENINGS"
+              :key="opening.id"
+              :value="opening.id"
+            >
+              {{ opening.name }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <div class="lobby-row">
         <button
           data-testid="play-ai"
           :disabled="busy"
-          @click="run(() => props.startAi(aiSide))"
+          @click="run(startComputer)"
         >
           Play vs computer
         </button>

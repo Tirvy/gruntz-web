@@ -39,9 +39,11 @@ Responsive layout, keyboard accessibility, logging, health checks, HTTPS/WebSock
 ## Phase 5: Computer opponent
 1. Expose `legalCommands` from the engine.
 2. Add `@gruntz/game-ai` look-ahead chooser over legal commands.
-3. Local vs-computer mode in the lobby (Attacker or Defender).
-4. Online empty-seat computer played authoritatively by the server.
-5. Acceptance coverage for local setup vs computer.
+3. Add opening strategies (Captain Blitz, Control Sweep, Armored Push, Air Superiority) with setup build order, first-turn pattern, and plan-specific evaluation.
+4. Add a seeded self-play arena, opening matchup matrix, Defender counter-plans, and an offline weight-tuning CLI.
+5. Local vs-computer mode in the lobby (Attacker or Defender) with an Adaptive/opening selector.
+6. Online empty-seat computer played authoritatively by the server with a plan chosen per game and per rematch.
+7. Acceptance coverage for local setup vs computer.
 
 ## MVP scope
 Include hotseat, online rooms, computer opponent, two-player rules, event log, scoring, and HQ capture. Defer matchmaking, spectators, rankings, replays, and complex animation.

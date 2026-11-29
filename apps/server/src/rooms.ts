@@ -6,6 +6,7 @@ import {
   type GameState,
 } from "@gruntz/game-engine";
 import type { PlayerId } from "@gruntz/game-data";
+import type { OpeningId } from "@gruntz/game-ai";
 import { randomBytes } from "node:crypto";
 
 export type SeatKind = "human" | "computer";
@@ -26,6 +27,10 @@ export interface Room {
   eventLog: GameEvent[];
   /** Prevents concurrent computer turn loops. */
   aiRunning: boolean;
+  /** Opening plan for the computer seat, chosen per game. */
+  aiOpening: OpeningId | null;
+  /** Let the computer counter the Attacker's revealed setup as Defender. */
+  aiCounter: boolean;
 }
 
 const rooms = new Map<string, Room>();
@@ -45,6 +50,9 @@ function randomToken(): string {
   return randomBytes(16).toString("hex");
 }
 
+/** Adaptive default: Control Sweep is the strongest plan in seeded self-play. */
+const ADAPTIVE_OPENING: OpeningId = "control";
+
 function opponent(player: PlayerId): PlayerId {
   return player === "P1" ? "P2" : "P1";
 }
@@ -59,6 +67,8 @@ export function createRoom(): Room {
     createdAt: Date.now(),
     eventLog: [],
     aiRunning: false,
+    aiOpening: null,
+    aiCounter: false,
   };
   rooms.set(code, room);
   return room;
@@ -215,6 +225,8 @@ export function addComputerOpponent(
     connected: true,
     socketId: null,
   };
+  room.aiOpening = ADAPTIVE_OPENING;
+  room.aiCounter = true;
 
   return { ok: true, playerId: humanId };
 }
@@ -244,6 +256,10 @@ export function applyRoomCommand(
   room.eventLog.push(...result.events);
   if (room.eventLog.length > 200) {
     room.eventLog = room.eventLog.slice(-200);
+  }
+  if (command.type === "REMATCH" && computerSeat(room)) {
+    room.aiOpening = ADAPTIVE_OPENING;
+    room.aiCounter = true;
   }
   return { ok: true, events: result.events };
 }

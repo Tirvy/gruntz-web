@@ -1,7 +1,7 @@
 # UI Specification
 
 ## Screens
-- **Home/lobby:** create room, join by code/link, start hotseat, play vs computer (Attacker or Defender), show connection and player-seat status. No spectator seats.
+- **Home/lobby:** create room, join by code/link, start hotseat, play vs computer (Attacker or Defender) with a computer-opening selector (Adaptive recommended; Random variety; Captain Blitz, Control Sweep, Armored Push, Air Superiority), show connection and player-seat status. No spectator seats.
 - **Online:** a seated human may add a computer opponent to an empty seat; the server plays that seat.
 - **Game:** board, current player, remaining action slots, pattern choice (1M2D / 2M1D), reinforcements, attachment choices, Control Points, Victory Stars, event log, propose/accept draw, and game-over state. No turn timer. While the computer acts, show “Computer is thinking…” and disable human controls.
 - **End state:** clear winner/draw result and rematch (same room, new game) / return-to-lobby action.

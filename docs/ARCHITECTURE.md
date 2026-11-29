@@ -35,7 +35,7 @@ gruntz/
 ## Responsibilities
 - `packages/game-engine`: pure state transitions, legal moves, combat, deployment, inventory, scoring, victory, structured errors/events.
 - `packages/game-data`: canonical map, flight graph, units, inventories, attachment compatibility, confirmed rules.
-- `packages/game-ai`: pure look-ahead opponent that selects legal `GameCommand` values via `applyCommand`; does not invent rules.
+- `packages/game-ai`: pure look-ahead opponent that selects legal `GameCommand` values via `applyCommand`; does not invent rules. Uses iterative deepening with a tactical evaluation (CP pressure, HQ threats, attack mobility, Anti-Air cover) and capture extensions. Ships four opening strategies (Captain Blitz, Control Sweep, Armored Push, Air Superiority), adaptive Defender counters, a seeded self-play arena, and an offline weight-tuning CLI; see `AI_SPEC.md`.
 - `apps/server`: room lifecycle, player assignment, authoritative validation, broadcast, reconnect, computer seat turns, input validation and rate limiting.
 - `apps/web`: lobby, board, legal-action affordances, action submission, log, hotseat, local vs-computer.
 

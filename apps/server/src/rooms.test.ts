@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_OPENING_IDS } from "@gruntz/game-ai";
 import {
   __resetRoomsForTests,
   addComputerOpponent,
@@ -63,6 +64,22 @@ describe("computer seat", () => {
     expect(rematch.ok).toBe(true);
     expect(computerSeat(room)).not.toBeNull();
     expect(room.state.phase).toBe("setup-p1");
+  });
+
+  it("assigns an opening plan and refreshes it on rematch", () => {
+    const room = createRoom();
+    const join = joinRoom(room.code);
+    if (!join.ok) return;
+    addComputerOpponent(room, join.playerId);
+
+    expect(room.aiOpening).toBe("control");
+    expect(DEFAULT_OPENING_IDS).toContain(room.aiOpening);
+    expect(room.aiCounter).toBe(true);
+
+    applyRoomCommand(room, join.playerId, { type: "REMATCH" });
+    expect(room.aiOpening).toBe("control");
+    expect(DEFAULT_OPENING_IDS).toContain(room.aiOpening);
+    expect(room.aiCounter).toBe(true);
   });
 
   it("does not overwrite a disconnected human seat", () => {

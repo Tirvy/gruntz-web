@@ -45,7 +45,8 @@ pnpm --filter @gruntz/web test:e2e
 
 1. Open the web app.
 2. **Hotseat** — both seats on one browser; engine runs locally.
-3. **Online** — create a room, share the 4-character code; join on a second browser. Reconnect with the seat token shown after join.
+3. **Vs computer** — play either side and choose the computer's opening (or leave it Adaptive: Control Sweep as Attacker, best counter as Defender; Random gives weighted variety).
+4. **Online** — create a room, share the 4-character code; join on a second browser. Reconnect with the seat token shown after join.
 
 ## Docs
 
@@ -54,10 +55,30 @@ pnpm --filter @gruntz/web test:e2e
 | [docs/GAME_RULES.md](docs/GAME_RULES.md) | Confirmed rules |
 | [docs/MAP_SPEC.md](docs/MAP_SPEC.md) | Board and flight paths |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack and authority model |
+| [docs/AI_SPEC.md](docs/AI_SPEC.md) | Computer opponent, opening strategies, and search |
 | [docs/UI_SPEC.md](docs/UI_SPEC.md) | Screens and board UX |
 | [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md) | Acceptance checklist |
 | [AGENTS.md](AGENTS.md) | Agent coding guidelines |
 
+## Tuning the AI
+
+The AI ships with a seeded self-play arena and an offline tuning CLI:
+
+```bash
+# Compare a candidate profile with the default.
+pnpm --filter @gruntz/game-ai selfplay --mode duel \
+  --challenger tuned-profile.json --seeds '1,2' --max-actions 160
+
+# Opening report, matchup matrix, or fixed-vs-auto Defender comparison.
+pnpm --filter @gruntz/game-ai selfplay --mode report --seeds '1,2,3'
+pnpm --filter @gruntz/game-ai selfplay --mode matrix --seeds '1,2,3'
+pnpm --filter @gruntz/game-ai selfplay --mode counter --seeds '1,2,3'
+
+# Hill-climb evaluation weights; candidates must survive held-out validation.
+pnpm --filter @gruntz/game-ai tune --candidates 5 --generations 1 \
+  --matchups quick --seeds '1,2' --validation-seeds '3,4'
+```
+
 ## v1 scope
 
-Includes hotseat, online rooms, reconnect, rematch, mutual draw, Skip action, scoring, and HQ capture. No AI, matchmaking, spectators, timers, persistence, or replays.
+Includes hotseat, online rooms, reconnect, rematch, mutual draw, Skip action, scoring, HQ capture, and a computer opponent with four opening strategies. No matchmaking, spectators, timers, persistence, or replays.

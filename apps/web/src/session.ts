@@ -1,5 +1,10 @@
 import { computed, reactive, ref } from "vue";
-import { chooseCommand } from "@gruntz/game-ai";
+import {
+  chooseCommand,
+  RANDOM_OPENING_POOL,
+  resolveOpening,
+  type OpeningId,
+} from "@gruntz/game-ai";
 import {
   applyCommand,
   canSkip,
@@ -34,6 +39,10 @@ export interface Session {
   playerId: PlayerId | null;
   computerPlayerId: PlayerId | null;
   aiThinking: boolean;
+  /** Opening plan used for the computer seat in local play. */
+  aiOpening: OpeningId | null;
+  /** Let the computer counter the Attacker's revealed setup as Defender. */
+  aiCounter: boolean;
   token: string | null;
   seats: {
     P1: SeatPublic;
@@ -53,6 +62,8 @@ const session = reactive<Session>({
   playerId: null,
   computerPlayerId: null,
   aiThinking: false,
+  aiOpening: null,
+  aiCounter: false,
   token: null,
   seats: { P1: null, P2: null },
 });
@@ -64,6 +75,11 @@ const AI_STEP_MS = 350;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function randomOpening(): OpeningId {
+  const index = Math.floor(Math.random() * RANDOM_OPENING_POOL.length);
+  return RANDOM_OPENING_POOL[index] ?? RANDOM_OPENING_POOL[0]!;
 }
 
 function opponent(player: PlayerId): PlayerId {
@@ -114,11 +130,16 @@ export function useSession() {
     session.roomCode = null;
     session.playerId = null;
     session.computerPlayerId = null;
+    session.aiOpening = null;
+    session.aiCounter = false;
     session.token = null;
     resetLocalUi();
   }
 
-  function startAi(humanSide: PlayerId = "P1") {
+  function startAi(
+    humanSide: PlayerId = "P1",
+    selection?: OpeningId | "random",
+  ) {
     aiRunId += 1;
     session.mode = "ai";
     session.state = createGame();
@@ -126,6 +147,19 @@ export function useSession() {
     session.roomCode = null;
     session.playerId = humanSide;
     session.computerPlayerId = opponent(humanSide);
+
+    if (selection === "random") {
+      session.aiOpening = randomOpening();
+      session.aiCounter = false;
+    } else if (selection) {
+      session.aiOpening = selection;
+      session.aiCounter = false;
+    } else {
+      // Adaptive: the strongest Attacker plan, plus a Defender counter.
+      session.aiOpening = "control";
+      session.aiCounter = true;
+    }
+
     session.token = null;
     session.aiThinking = false;
     session.seats = {
@@ -153,6 +187,8 @@ export function useSession() {
     session.roomCode = null;
     session.playerId = null;
     session.computerPlayerId = null;
+    session.aiOpening = null;
+    session.aiCounter = false;
     session.token = null;
     session.seats = { P1: null, P2: null };
     resetLocalUi();
@@ -184,7 +220,18 @@ export function useSession() {
       await delay(AI_STEP_MS);
       if (session.mode !== "ai" || run !== aiRunId) break;
 
-      const cmd = chooseCommand(session.state);
+      if (session.aiCounter) {
+        const effective = resolveOpening(
+          session.state,
+          session.aiOpening ?? undefined,
+          { counter: true },
+        );
+        session.aiOpening = effective.id;
+        session.aiCounter = false;
+      }
+      const cmd = chooseCommand(session.state, {
+        opening: session.aiOpening ?? undefined,
+      });
       if (!cmd) {
         session.error = "Computer has no legal command";
         break;
@@ -217,6 +264,10 @@ export function useSession() {
       }
       const ok = applyLocal(session.playerId, command);
       if (ok) {
+        if (command.type === "REMATCH") {
+          session.aiOpening = randomOpening();
+          session.aiCounter = true;
+        }
         await runComputerTurns();
       }
       return ok;

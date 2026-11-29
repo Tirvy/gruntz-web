@@ -2,7 +2,7 @@ import cors from "cors";
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
-import { chooseCommand } from "@gruntz/game-ai";
+import { chooseCommand, resolveOpening } from "@gruntz/game-ai";
 import type { GameCommand } from "@gruntz/game-engine";
 import type { PlayerId } from "@gruntz/game-data";
 import {
@@ -64,7 +64,18 @@ async function runComputerTurns(room: Room): Promise<void> {
       await delay(AI_STEP_MS);
       if (!shouldComputerAct(room, aiPlayer)) break;
 
-      const cmd = chooseCommand(room.state);
+      if (room.aiCounter) {
+        const effective = resolveOpening(
+          room.state,
+          room.aiOpening ?? undefined,
+          { counter: true },
+        );
+        room.aiOpening = effective.id;
+        room.aiCounter = false;
+      }
+      const cmd = chooseCommand(room.state, {
+        opening: room.aiOpening ?? undefined,
+      });
       if (!cmd) break;
       const result = applyRoomCommand(room, aiPlayer, cmd);
       if (!result.ok) break;
