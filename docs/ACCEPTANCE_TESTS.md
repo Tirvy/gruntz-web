@@ -58,6 +58,9 @@ Covered by Vitest (`packages/game-data`, `packages/game-engine`) unless noted. O
 - [x] A Grunt that cannot legally move stays put.
 - [x] Drag resolution is implemented in a dedicated function.
 - [x] A Captain move is illegal if a friendly Grunt remains on the Captain’s destination.
+- [x] A Captain may move onto a friendly Grunt’s space when that Grunt is dragged forward; the Captain occupies the Grunt’s old space.
+- [x] A Captain may move onto a friendly Grunt’s space when the dragged Grunt attacks an eligible enemy in the same direction.
+- [x] A Captain cannot step onto a friendly Grunt when another friendly Grunt blocks that Grunt’s drag.
 - [x] Drag cannot cause overlap onto inaccessible cells or illegal destinations.
 
 ## Deployment
@@ -67,6 +70,7 @@ Covered by Vitest (`packages/game-data`, `packages/game-engine`) unless noted. O
 - [x] Aircraft deploy only on own back-edge air spaces: P1 `(2,0)/(4,0)/(6,0)`; P2 `(2,6)/(4,6)/(6,6)`.
 - [x] Flank air spaces reject aircraft deployment.
 - [x] Transport-based Grunt deployment is adjacent (including diagonally), friendly Transport, legal, unoccupied, and not on a Control Point; need not be Backline.
+- [x] Transport-based Grunt deployment is available during initial setup, not only on the Backline spawn line.
 - [x] Tank/Truck deployment requires choosing an available attachment (Cannon, Transport, or Anti-Air).
 - [x] A fourth aircraft deployment in the same game is rejected even if none remain on the board.
 - [x] Inventory and attachment availability use canonical data.
@@ -97,6 +101,7 @@ Covered by Vitest (`packages/game-data`, `packages/game-engine`) unless noted. O
 - [x] Local vs-computer: human can play Attacker; after three setup deploys, computer finishes Defender setup and pattern choice appears.
 - [x] Online: empty seat can be filled by a server-controlled computer; humans cannot submit for that seat.
 - [x] Four opening strategies (Captain Blitz, Control Sweep, Armored Push, Air Superiority) each deploy their planned setup and preferred first-turn pattern.
+- [x] Armored Push deploys its Grunt forward through the Transport during setup instead of leaving it on the Backline.
 - [x] Local lobby offers an opening selector with Adaptive as the default and Random as a variety option; online computer plans are refreshed on rematch.
 - [x] Deterministic AI-vs-AI self-play games use only legal commands and never request a draw or rematch.
 - [x] The AI takes immediate wins, blocks an open HQ, escapes a hanging Captain, captures a reachable enemy Captain, and contests free Control Points.

@@ -20,7 +20,7 @@
 2. Place the 5 Victory Stars next to the map.
 3. Each player gathers their pieces as Reinforcements.
 4. Choose Attacker and Defender (randomly or by declaration).
-5. Each player deploys 3 units from Reinforcements. The Attacker deploys all 3 first, then the Defender deploys all 3. Any mix is legal, including vehicles and aircraft. Placement follows the Deploy rules below on unoccupied Backline spaces.
+5. Each player deploys 3 units from Reinforcements. The Attacker deploys all 3 first, then the Defender deploys all 3. Any mix is legal, including vehicles and aircraft. Placement follows the Deploy rules below. Ground units normally use unoccupied Backline spaces; a Grunt may also use the Transport-adjacent exception during setup (R-13).
 6. The Attacker takes the first turn of the game.
 
 ## Turn structure
@@ -43,11 +43,13 @@ These rules apply to all units except aircraft.
 - **Truck:** up to three spaces in a straight line, orthogonal or diagonal. Vulnerable to Gruntz, Cannon vehicles, Fighters, and Bombers.
 - Only one ground unit occupies each space.
 - When a ground unit moves into a space with an enemy unit it can attack, destroy that enemy. Attacking ends that Move action; another Move action is required to move and attack again in the same turn.
-- Ground units cannot move into or through spaces with units they cannot attack, which includes all friendly units.
+- Ground units cannot move into or through spaces with units they cannot attack, which includes all friendly units. Exception: a Captain may move onto a friendly Grunt when the Captain drag moves that Grunt out of the destination (R-14).
 - A unit cannot move into or through inaccessible cells.
 
 ## Captain drag
-When a Captain moves one space, every adjacent friendly Grunt (including diagonally adjacent) must move with it if possible: each such Grunt moves one space in the **same direction** as the Captain, provided that destination is a legal Grunt move. Dragged Gruntz may attack by entering a space with an eligible enemy (Grunt, Captain, or Truck). A Grunt that cannot legally move stays put. Drag is part of the Captain’s single Move action. If a friendly Grunt remains on the Captain’s destination, the Captain move is illegal (the Captain cannot enter a friendly unit). Keep drag resolution in a dedicated rules function.
+When a Captain moves one space, every adjacent friendly Grunt (including diagonally adjacent) must move with it if possible: each such Grunt moves one space in the **same direction** as the Captain, provided that destination is a legal Grunt move. Dragged Gruntz may attack by entering a space with an eligible enemy (Grunt, Captain, or Truck). A Grunt that cannot legally move stays put. Drag is part of the Captain’s single Move action.
+
+**Captain stepping onto a Grunt (R-14):** The Captain may move onto a friendly Grunt’s space if that Grunt can move or attack one space in the same direction as part of the drag; the Captain then occupies the Grunt’s old space. If the Grunt cannot move or attack (for example, another friendly Grunt blocks it), the Captain move is illegal. If a friendly Grunt remains on the Captain’s destination, the move is illegal. Keep drag resolution in a dedicated rules function.
 
 ## Air movement and combat
 Aircraft follow these rules instead of ground movement (pg. 8).

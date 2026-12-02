@@ -17,7 +17,8 @@
 
 ## Deployment
 - Show only available units and source-confirmed attachment combinations.
-- Highlight legal deployment spaces.
+- Highlight legal deployment spaces, including Transport-adjacent Grunt spaces during setup.
+- During setup, allow a Grunt to deploy off the Backline when it is adjacent to a friendly Transport.
 - Never permit direct deployment onto Control Points.
 - Transport-based Grunt deployment must be adjacent to a friendly Transport and use a legal non-Control-Point ground space.
 

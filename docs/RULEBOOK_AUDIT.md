@@ -10,9 +10,9 @@
 5. **Map semantics:** `x` is an inaccessible cell inside the rectangular map, not out-of-bounds. The 9×7 matrix matches the v14 artwork.
 6. **Aircraft combat:** Earlier drafts incorrectly treated air attacks like ground attacks (stop at first eligible target) and left path direction, action cost, pass-through, and Anti-Air open. Confirmed: one bidirectional path per Move; destroy every eligible ground unit along `intersectedGroundTiles`; pass through non-targets; Anti-Air blocks the entire path; air-vs-air only at the destination endpoint.
 7. **Aircraft pool:** Shared 3 deployments per player per game (choose Fighter or Bomber at deploy). Destruction does not free a slot. The “(3)” on both cards is that shared pool.
-8. **Setup:** Attacker deploys all 3 units first, then Defender; Attacker takes the first turn. Friendly HQ is Backline for ground deployment.
+8. **Setup:** Attacker deploys all 3 units first, then Defender; Attacker takes the first turn. Friendly HQ is Backline for ground deployment. The Transport-adjacent Grunt exception applies during setup (R-13).
 9. **Backline air spaces:** Only the three back-edge clouds per player are deployable (product decision). Flank clouds remain flight endpoints only.
-10. **Captain drag:** Adjacent friendly Gruntz move one space in the same direction if legal; they may attack; blocked Gruntz stay. Keep resolution in a dedicated function.
+10. **Captain drag:** Adjacent friendly Gruntz move one space in the same direction if legal; they may attack; blocked Gruntz stay. A Captain may step onto a friendly Grunt when that Grunt is dragged out of the destination; if the Grunt is blocked, the move is illegal (R-14). Keep resolution in a dedicated function.
 
 ## Rules confirmed by v14
 - Two players: Attacker and Defender.
@@ -31,6 +31,8 @@
 
 ## Digital product decisions (not in the printed rulebook)
 - **R-12 Skip action:** If the current Move or Deploy slot has no legal action of that type, the player may only choose Skip action. Skip is not available when a legal action exists.
+- **R-13 Transport during setup:** A Grunt may deploy on an unoccupied non-Control-Point space adjacent to a friendly Transport during initial setup, even off the Backline. Enemy HQ entry this way does not capture.
+- **R-14 Captain step-onto Grunt:** A Captain may move onto a friendly Grunt’s space if the drag moves or attacks with that Grunt one space in the same direction; the Captain occupies the old Grunt space. A blocked Grunt makes the move illegal.
 - **Turn pattern choice:** At the start of each play turn the active player chooses `1 Move + 2 Deploy` or `2 Move + 1 Deploy` before the first action slot.
 - **I-01:** No spectators; reconnect with per-seat secret and state snapshot; rematch starts a new game in the same room.
 - **I-02:** In-memory rooms only; server restart ends active games.

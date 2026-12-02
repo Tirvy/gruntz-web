@@ -87,11 +87,29 @@ function collectStraightLineMoves(
   return results;
 }
 
+/**
+ * A Captain may move onto a friendly Grunt when the drag would move that
+ * Grunt (or let it attack) one space in the same direction. If the Grunt is
+ * blocked, the Captain cannot enter its space.
+ */
+function gruntCanBeDraggedFrom(
+  state: GameState,
+  grunt: Unit,
+  dx: number,
+  dy: number,
+): boolean {
+  const from = parseSpaceId(grunt.spaceId);
+  const x = from.x + dx;
+  const y = from.y + dy;
+  if (!inBounds(x, y)) return false;
+  return isLegalGruntStep(state, grunt, makeId(x, y));
+}
+
 export function legalGroundDestinations(
   state: GameState,
   unit: Unit,
 ): LegalDestination[] {
-  if (unit.type === "grunt" || unit.type === "captain") {
+  if (unit.type === "grunt") {
     const from = parseSpaceId(unit.spaceId);
     const results: LegalDestination[] = [];
     for (const { dx, dy } of ALL_ADJ) {
@@ -100,6 +118,34 @@ export function legalGroundDestinations(
       const evaluation = evaluateGroundStep(state, unit, destId);
       if (!evaluation) continue;
       results.push({ spaceId: destId, isAttack: evaluation.isAttack });
+    }
+    return results;
+  }
+
+  if (unit.type === "captain") {
+    const from = parseSpaceId(unit.spaceId);
+    const results: LegalDestination[] = [];
+    for (const { dx, dy } of ALL_ADJ) {
+      const x = from.x + dx;
+      const y = from.y + dy;
+      if (!inBounds(x, y)) continue;
+      const destId = makeId(x, y);
+      const occupant = groundUnitAt(state, destId);
+      if (!occupant) {
+        const evaluation = evaluateGroundStep(state, unit, destId);
+        if (!evaluation) continue;
+        results.push({ spaceId: destId, isAttack: false });
+        continue;
+      }
+      if (
+        occupant.owner === unit.owner &&
+        occupant.type === "grunt" &&
+        gruntCanBeDraggedFrom(state, occupant, dx, dy)
+      ) {
+        // The Captain occupies the Grunt's old space; the Grunt is dragged
+        // one step in the same direction as part of the same Move.
+        results.push({ spaceId: destId, isAttack: false });
+      }
     }
     return results;
   }

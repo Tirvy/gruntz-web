@@ -16,6 +16,8 @@ Resolve each question by checking the source or recording an explicit product de
 | R-10 | Is there an official turn limit or other draw condition? | Endgame | N/A — resolved | **Resolved:** no turn limit or rulebook draw; mutual draw is digital-only |
 | R-11 | Are flight paths bidirectional, and does one listed path equal one aircraft Move action? | Aircraft action legality | N/A — resolved | **Resolved:** bidirectional; one path = one Move (pg. 8, `MAP_SPEC.md`) |
 | R-12 | What happens when a player has fewer than three legal Move/Deploy actions? | Forced turn completion | N/A — resolved | **Resolved:** if no legal action of the required slot type exists, the only option is Skip action (product decision 2026-10-19) |
+| R-13 | Does the Transport-adjacent Grunt deployment exception apply during initial setup? | Setup placement | Allow it under the normal restrictions | **Resolved:** yes; unoccupied non-Control-Point space adjacent to a friendly Transport; enemy HQ entry does not capture (product decision 2026-12-02) |
+| R-14 | Can a Captain move onto a friendly Grunt’s space? | Captain movement and drag | Allow only when the drag moves that Grunt | **Resolved:** yes, if the Grunt can move or attack one space in the same direction; a blocked Grunt makes the move illegal (product decision 2026-12-02) |
 | M-01 | Is the 9×7 matrix exact? | Board legality | N/A — resolved | **Resolved:** yes; confirmed against v14 artwork (`MAP_SPEC.md`) |
 | M-02 | Are the 13 supplied flight paths bidirectional, and is the supplied list complete? | Aircraft movement | N/A — resolved | **Resolved:** 13 paths complete; bidirectional traversal |
 | M-03 | Which air spaces are each player's Backline Air Spaces? | Aircraft deployment | N/A — resolved | **Resolved:** back-edge only — P1 `(2,0)(4,0)(6,0)`; P2 `(2,6)(4,6)(6,6)` (product decision 2026-10-19) |
@@ -79,6 +81,18 @@ Resolve each question by checking the source or recording an explicit product de
   **Evidence:** Explicit product decision (2026-10-19); fills a gap left by rulebook v14.  
   **Date / owner:** 2026-10-19 / user  
   **Files updated:** `GAME_RULES.md`, `ACCEPTANCE_TESTS.md`, `RULEBOOK_AUDIT.md`
+
+- **ID:** R-13  
+  **Decision:** The Transport-adjacent Grunt deployment exception applies during initial setup. The space must be unoccupied, adjacent to a friendly Transport, and not a Control Point; entering the enemy HQ this way does not capture it.  
+  **Evidence:** Explicit product decision (2026-12-02); consistent with the Transport deploy rule (pg. 5–7).  
+  **Date / owner:** 2026-12-02 / user  
+  **Files updated:** `GAME_RULES.md`, `ACCEPTANCE_TESTS.md`, `AI_SPEC.md`
+
+- **ID:** R-14  
+  **Decision:** A Captain may move onto a friendly Grunt’s space when the drag moves that Grunt (or lets it attack) one space in the same direction. The Captain occupies the Grunt’s old space. If the Grunt is blocked, the Captain move is illegal.  
+  **Evidence:** Explicit product decision (2026-12-02); extends the Captain drag rule (pg. 6).  
+  **Date / owner:** 2026-12-02 / user  
+  **Files updated:** `GAME_RULES.md`, `ACCEPTANCE_TESTS.md`
 
 - **ID:** I-01, I-02, I-03  
   **Decision:** No spectators. Reconnect with a per-seat secret and full state snapshot. Rematch starts a new game in the same room. Rooms are in-memory only (restart ends games). No turn timer.  

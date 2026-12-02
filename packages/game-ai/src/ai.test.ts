@@ -371,6 +371,30 @@ describe("opening strategies", () => {
     }
   });
 
+  it("deploys the Armored Push Grunt forward through its Transport", () => {
+    const state = playSetupOpening("armor");
+    const own = state.units.filter((unit) => unit.owner === "P1");
+    const truck = own.find(
+      (unit) => unit.type === "truck" && unit.attachment === "transport",
+    )!;
+    const grunt = own.find((unit) => unit.type === "grunt")!;
+    expect(truck).toBeDefined();
+    expect(grunt).toBeDefined();
+
+    const [gruntX, gruntY] = grunt.spaceId.split(",").map(Number) as [
+      number,
+      number,
+    ];
+    const [truckX, truckY] = truck.spaceId.split(",").map(Number) as [
+      number,
+      number,
+    ];
+    expect(Math.abs(gruntX - truckX)).toBeLessThanOrEqual(1);
+    expect(Math.abs(gruntY - truckY)).toBeLessThanOrEqual(1);
+    // P1's initial spawn line is y=1; the Transport-adjacent deploy must be forward.
+    expect(gruntY).not.toBe(1);
+  });
+
   it("infers the plan from the first deployed unit", () => {
     for (const opening of OPENINGS) {
       const state = playSetupOpening(opening.id);

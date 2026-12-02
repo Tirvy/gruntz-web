@@ -106,6 +106,24 @@ describe("setup", () => {
     expect(flank.ok).toBe(false);
   });
 
+  it("allows a Grunt to deploy through a friendly Transport during setup", () => {
+    let s = createGame();
+    s = deploy(s, "P1", {
+      type: "DEPLOY",
+      unitType: "truck",
+      destinationId: "4,1",
+      attachment: "transport",
+    });
+    s = deploy(s, "P1", {
+      type: "DEPLOY",
+      unitType: "grunt",
+      destinationId: "3,2",
+    });
+    expect(
+      s.units.some((u) => u.type === "grunt" && u.spaceId === "3,2"),
+    ).toBe(true);
+  });
+
   it("requires attachment for vehicles", () => {
     const s = createGame();
     const result = applyCommand(s, "P1", {
@@ -466,6 +484,119 @@ describe("Captain drag", () => {
     expect(result.ok).toBe(true);
     const dragged = draft.units.find((u) => u.id === grunt.id)!;
     expect(dragged.spaceId).toBe("3,2");
+  });
+
+  it("lets a Captain step onto a friendly Grunt that is dragged forward", () => {
+    let s = finishSetup();
+    s = act(s, "P1", { type: "CHOOSE_PATTERN", pattern: "1M2D" });
+    const captain = s.units.find(
+      (u) => u.owner === "P1" && u.type === "captain",
+    )!;
+    const grunt = s.units.find((u) => u.owner === "P1" && u.type === "grunt")!;
+    captain.spaceId = "2,1";
+    grunt.spaceId = "3,1";
+    s.units = s.units.filter(
+      (u) => u.id === captain.id || u.id === grunt.id,
+    );
+
+    const result = applyCommand(s, "P1", {
+      type: "MOVE",
+      unitId: captain.id,
+      destinationId: "3,1",
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(
+      result.state.units.find((u) => u.id === captain.id)!.spaceId,
+    ).toBe("3,1");
+    expect(result.state.units.find((u) => u.id === grunt.id)!.spaceId).toBe(
+      "4,1",
+    );
+  });
+
+  it("refuses a Captain step-onto when another friendly Grunt blocks the drag", () => {
+    let s = finishSetup();
+    s = act(s, "P1", { type: "CHOOSE_PATTERN", pattern: "1M2D" });
+    const captain = s.units.find(
+      (u) => u.owner === "P1" && u.type === "captain",
+    )!;
+    const grunt = s.units.find(
+      (u) => u.owner === "P1" && u.type === "grunt" && u.spaceId === "3,1",
+    )!;
+    const blocker = s.units.find(
+      (u) => u.owner === "P1" && u.type === "grunt" && u.id !== grunt.id,
+    )!;
+    captain.spaceId = "2,1";
+    grunt.spaceId = "3,1";
+    blocker.spaceId = "4,1";
+    s.units = s.units.filter(
+      (u) =>
+        u.id === captain.id || u.id === grunt.id || u.id === blocker.id,
+    );
+
+    const result = applyCommand(s, "P1", {
+      type: "MOVE",
+      unitId: captain.id,
+      destinationId: "3,1",
+    });
+    expect(result.ok).toBe(false);
+    expect(result.state).toBe(s);
+  });
+
+  it("lets a Captain step onto a Grunt that attacks in the drag direction", () => {
+    let s = finishSetup();
+    s = act(s, "P1", { type: "CHOOSE_PATTERN", pattern: "1M2D" });
+    const captain = s.units.find(
+      (u) => u.owner === "P1" && u.type === "captain",
+    )!;
+    const grunt = s.units.find((u) => u.owner === "P1" && u.type === "grunt")!;
+    const enemy = s.units.find(
+      (u) => u.owner === "P2" && u.type === "grunt",
+    )!;
+    captain.spaceId = "2,1";
+    grunt.spaceId = "3,1";
+    enemy.spaceId = "4,1";
+    s.units = s.units.filter(
+      (u) => u.id === captain.id || u.id === grunt.id || u.id === enemy.id,
+    );
+
+    const result = applyCommand(s, "P1", {
+      type: "MOVE",
+      unitId: captain.id,
+      destinationId: "3,1",
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(
+      result.state.units.find((u) => u.id === captain.id)!.spaceId,
+    ).toBe("3,1");
+    expect(result.state.units.find((u) => u.id === grunt.id)!.spaceId).toBe(
+      "4,1",
+    );
+    expect(result.state.units.some((u) => u.id === enemy.id)).toBe(false);
+  });
+
+  it("lets a Captain win by stepping onto a friendly Grunt on the enemy HQ", () => {
+    let s = finishSetup();
+    s = act(s, "P1", { type: "CHOOSE_PATTERN", pattern: "1M2D" });
+    const captain = s.units.find(
+      (u) => u.owner === "P1" && u.type === "captain",
+    )!;
+    const grunt = s.units.find((u) => u.owner === "P1" && u.type === "grunt")!;
+    captain.spaceId = "5,5";
+    grunt.spaceId = "4,5"; // P2 HQ
+    s.units = s.units.filter(
+      (u) => u.id === captain.id || u.id === grunt.id,
+    );
+
+    const result = applyCommand(s, "P1", {
+      type: "MOVE",
+      unitId: captain.id,
+      destinationId: "4,5",
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(result.state.winner).toBe("P1");
+    expect(result.state.units.find((u) => u.id === grunt.id)!.spaceId).toBe(
+      "3,5",
+    );
   });
 
   it("makes Captain move illegal if friendly Grunt remains on destination", () => {
