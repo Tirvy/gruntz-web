@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("setup: grunt can deploy adjacent to a friendly Transport", async ({
+test("setup: grunt cannot deploy off Backline through a Transport", async ({
   page,
 }) => {
   await page.goto("/");
@@ -31,9 +31,11 @@ test("setup: grunt can deploy adjacent to a friendly Transport", async ({
   await clickCell(3, 1);
   await expect(page.getByTestId("event-log")).toContainText("deployed truck");
 
-  // A Grunt should be deployable on the non-backline tile adjacent to it.
+  // Initial setup is Backline-only, even with a friendly Transport adjacent.
   await page.getByTestId("deploy-grunt").click();
   await clickCell(3, 2);
-  await expect(page.getByTestId("event-log")).toContainText("deployed grunt");
-  await expect(page.getByTestId("error")).toHaveCount(0);
+  await expect(page.getByTestId("error")).toContainText("Backline");
+  await expect(page.getByTestId("event-log")).not.toContainText(
+    "deployed grunt",
+  );
 });

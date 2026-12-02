@@ -1,6 +1,5 @@
 import {
   ATTACK_TABLE,
-  BOARD_BY_ID,
   CONTROL_POINT_HOLDERS,
   CONTROL_POINT_IDS,
   HQ_BY_OWNER,
@@ -129,33 +128,6 @@ function capturedUnits(
 
 function columnOf(spaceId: string): number | null {
   return parseXy(spaceId)?.x ?? null;
-}
-
-function isBacklineFor(player: PlayerId, spaceId: string): boolean {
-  const space = BOARD_BY_ID.get(spaceId);
-  return !!space && space.deployableBy.includes(player);
-}
-
-function hasFriendlyTransportAdjacent(
-  state: GameState,
-  player: PlayerId,
-  spaceId: string,
-): boolean {
-  const position = parseXy(spaceId);
-  if (!position) return false;
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      if (dx === 0 && dy === 0) continue;
-      const unit = state.units.find(
-        (candidate) =>
-          candidate.spaceId === makeId(position.x + dx, position.y + dy) &&
-          candidate.owner === player &&
-          candidate.attachment === "transport",
-      );
-      if (unit) return true;
-    }
-  }
-  return false;
 }
 
 /**
@@ -295,11 +267,6 @@ function openingDeployBonus(
       const column = columnOf(cmd.destinationId);
       if (column !== null) {
         bonus -= Math.abs(column - entry.column) * 25;
-      }
-    }
-    if (entry.viaTransport && match.index >= ownCount) {
-      if (hasFriendlyTransportAdjacent(state, player, cmd.destinationId)) {
-        bonus += isBacklineFor(player, cmd.destinationId) ? -100 : 800;
       }
     }
   }

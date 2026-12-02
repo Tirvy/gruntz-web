@@ -14,12 +14,6 @@ export interface OpeningDeploy {
   attachment?: AttachmentType;
   /** Preferred Backline column (0-8); the AI still prefers a legal space near it. */
   column?: number;
-  /**
-   * Prefer an unoccupied non-Backline space adjacent to a friendly Transport.
-   * Used by the Armored Push setup to deploy its Grunt forward through the
-   * Transport instead of leaving it on the initial spawn line.
-   */
-  viaTransport?: boolean;
 }
 
 export interface Opening {
@@ -78,18 +72,14 @@ export const OPENINGS: readonly Opening[] = [
     id: "armor",
     name: "Armored Push",
     description:
-      "Lead with a cannon Tank, add a Transport Truck, deploy a Grunt forward through the Transport, then bring the Captain. Clear a lane and grind forward behind vehicle fire.",
+      "Lead with a cannon Tank, add a Transport Truck, then bring the Captain. Clear a lane and grind forward behind vehicle fire.",
     build: [
       { unitType: "tank", attachment: "cannon", column: 3 },
       { unitType: "truck", attachment: "transport", column: 5 },
-      {
-        unitType: "grunt",
-        column: 4,
-        viaTransport: true,
-      },
       { unitType: "captain", column: 4 },
       { unitType: "truck", attachment: "cannon", column: 3 },
       { unitType: "tank", attachment: "cannon", column: 5 },
+      { unitType: "grunt", column: 6 },
     ],
     pattern: "2M1D",
     focus: "armor",

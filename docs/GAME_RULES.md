@@ -20,7 +20,7 @@
 2. Place the 5 Victory Stars next to the map.
 3. Each player gathers their pieces as Reinforcements.
 4. Choose Attacker and Defender (randomly or by declaration).
-5. Each player deploys 3 units from Reinforcements. The Attacker deploys all 3 first, then the Defender deploys all 3. Any mix is legal, including vehicles and aircraft. Placement follows the Deploy rules below. Ground units normally use unoccupied Backline spaces; a Grunt may also use the Transport-adjacent exception during setup (R-13).
+5. Each player deploys 3 units from Reinforcements. The Attacker deploys all 3 first, then the Defender deploys all 3. Any mix is legal, including vehicles and aircraft. Placement follows the Deploy rules below, but during setup ground units must deploy on unoccupied Backline spaces (including the friendly HQ). The Transport-adjacent Grunt exception applies only during normal Deploy actions, not initial setup (R-13).
 6. The Attacker takes the first turn of the game.
 
 ## Turn structure
@@ -66,7 +66,7 @@ Aircraft follow these rules instead of ground movement (pg. 8).
 ## Deploy actions
 - Deploy one unit from available Reinforcements to a legal, unoccupied space. Units can never be deployed in occupied spaces or directly onto Control Points.
 - Ground units deploy on friendly Backline spaces, **including the friendly HQ**.
-- Gruntz may also deploy on legal, unoccupied ground spaces adjacent to a friendly Transport (including diagonally), except Control Points. That adjacent space need not be Backline. Deploying a Grunt onto the enemy HQ this way does not capture it.
+- Gruntz may also deploy on legal, unoccupied ground spaces adjacent to a friendly Transport (including diagonally), except Control Points. That adjacent space need not be Backline. Deploying a Grunt onto the enemy HQ this way does not capture it. This exception applies only during normal Deploy actions, never during initial setup (R-13).
 - Aircraft deploy only on their own Backline air spaces: the three clouds on that player’s back edge (see `MAP_SPEC.md`). Choose Fighter or Bomber at deployment.
 - Each player may deploy only **3 total aircraft per game** (shared Fighter/Bomber pool). Destruction permanently removes the aircraft and does not free a deployment slot.
 - When deploying a Tank or Truck, choose an available attachment from Reinforcements. Cannon, Transport, and Anti-Air may attach to either base. A vehicle cannot be deployed if no attachment remains available.

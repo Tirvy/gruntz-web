@@ -10,7 +10,7 @@ Four coherent plans ship in `packages/game-ai/src/openings.ts`. The first three 
 |---|---|---|---|---|
 | `blitz` | Captain Blitz | Captain, Tank+Cannon, Grunt | 2M1D | Race the Captain at the enemy HQ behind a Grunt screen |
 | `control` | Control Sweep | Grunt, Captain, Grunt | 1M2D | Take and defend two Control Points early |
-| `armor` | Armored Push | Tank+Cannon, Truck+Transport, Grunt (via Transport); Captain on turn 1 | 2M1D | Deploy a Grunt forward through the Transport, then clear a lane with vehicles |
+| `armor` | Armored Push | Tank+Cannon, Truck+Transport, Captain | 2M1D | Clear a lane with vehicles, then follow with the Captain |
 | `air` | Air Superiority | Fighter, Bomber, Captain | 2M1D | Use flyover damage to strip escorts, then slip the Captain through |
 
 Each plan changes:
@@ -22,7 +22,7 @@ Each plan changes:
 
 The setup build is a policy bonus on the root choice only. It is large enough that the planned unit is deployed when legal and affordable, but it disappears once normal turns begin. All normal-turn decisions come from search and evaluation.
 
-`OpeningDeploy.viaTransport` marks a build entry that should use the Transport-adjacent Grunt deployment. Armored Push uses it for its third setup unit, so the computer deploys that Grunt forward off the Backline instead of leaving it on the initial spawn line.
+Initial setup is Backline-only (R-13). The AI never uses the Transport-adjacent Grunt deployment during setup; that exception is available only in normal Deploy actions.
 
 ### Choosing a plan
 

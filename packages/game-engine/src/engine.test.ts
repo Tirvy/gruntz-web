@@ -6,6 +6,7 @@ import {
 } from "@gruntz/game-data";
 import { applyCommand } from "./applyCommand.js";
 import { createGame } from "./createGame.js";
+import { legalDeployDestinations } from "./deploy.js";
 import {
   canSkip,
   legalCommands,
@@ -106,7 +107,7 @@ describe("setup", () => {
     expect(flank.ok).toBe(false);
   });
 
-  it("allows a Grunt to deploy through a friendly Transport during setup", () => {
+  it("rejects a Grunt deploying off Backline during setup even with a Transport", () => {
     let s = createGame();
     s = deploy(s, "P1", {
       type: "DEPLOY",
@@ -114,14 +115,16 @@ describe("setup", () => {
       destinationId: "4,1",
       attachment: "transport",
     });
-    s = deploy(s, "P1", {
+    expect(legalDeployDestinations(s, "P1", "grunt")).not.toContain("3,2");
+
+    const result = applyCommand(s, "P1", {
       type: "DEPLOY",
       unitType: "grunt",
       destinationId: "3,2",
     });
-    expect(
-      s.units.some((u) => u.type === "grunt" && u.spaceId === "3,2"),
-    ).toBe(true);
+    expect(result.ok).toBe(false);
+    expect(result.error?.message).toContain("Backline");
+    expect(result.state).toBe(s);
   });
 
   it("requires attachment for vehicles", () => {

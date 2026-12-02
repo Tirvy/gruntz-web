@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AIR_BY_ID, BOARD_BY_ID } from "@gruntz/game-data";
 import {
   applyCommand,
   createGame,
@@ -371,28 +372,22 @@ describe("opening strategies", () => {
     }
   });
 
-  it("deploys the Armored Push Grunt forward through its Transport", () => {
-    const state = playSetupOpening("armor");
-    const own = state.units.filter((unit) => unit.owner === "P1");
-    const truck = own.find(
-      (unit) => unit.type === "truck" && unit.attachment === "transport",
-    )!;
-    const grunt = own.find((unit) => unit.type === "grunt")!;
-    expect(truck).toBeDefined();
-    expect(grunt).toBeDefined();
-
-    const [gruntX, gruntY] = grunt.spaceId.split(",").map(Number) as [
-      number,
-      number,
-    ];
-    const [truckX, truckY] = truck.spaceId.split(",").map(Number) as [
-      number,
-      number,
-    ];
-    expect(Math.abs(gruntX - truckX)).toBeLessThanOrEqual(1);
-    expect(Math.abs(gruntY - truckY)).toBeLessThanOrEqual(1);
-    // P1's initial spawn line is y=1; the Transport-adjacent deploy must be forward.
-    expect(gruntY).not.toBe(1);
+  it("keeps every opening's setup deployments on the Backline", () => {
+    for (const opening of OPENINGS) {
+      const state = playSetupOpening(opening.id);
+      const own = state.units.filter((unit) => unit.owner === "P1");
+      for (const unit of own) {
+        const space = BOARD_BY_ID.get(unit.spaceId)!;
+        const deployableBy =
+          space.terrain === "air"
+            ? AIR_BY_ID.get(unit.spaceId)?.deployableBy
+            : space.deployableBy;
+        expect(
+          deployableBy,
+          `${opening.id}: ${unit.type} at ${unit.spaceId}`,
+        ).toContain("P1");
+      }
+    }
   });
 
   it("infers the plan from the first deployed unit", () => {

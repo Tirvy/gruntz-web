@@ -105,6 +105,8 @@ export function legalDeployDestinations(
   }
 
   const dests: string[] = [];
+  const setup =
+    state.phase === "setup-p1" || state.phase === "setup-p2";
 
   if (isAircraft(unitType)) {
     for (const air of AIR_BY_ID.values()) {
@@ -121,7 +123,10 @@ export function legalDeployDestinations(
     if (groundUnitAt(state, space.id)) continue;
 
     const backlineOk = space.deployableBy.includes(player);
+    // Setup deployments are Backline-only. The Transport-adjacent exception
+    // applies only to normal Deploy actions.
     const transportOk =
+      !setup &&
       unitType === "grunt" &&
       space.canDeployGruntViaTransport &&
       hasFriendlyTransportAdjacent(state, player, space.id);
@@ -180,8 +185,13 @@ export function executeDeploy(
       return { ok: false, reason: "Space occupied" };
     }
 
+    const setup =
+      state.phase === "setup-p1" || state.phase === "setup-p2";
     const backlineOk = space.deployableBy.includes(player);
+    // Setup deployments are Backline-only. Transport-adjacent Grunt
+    // deployment is a normal Deploy action, not an initial placement.
     const transportOk =
+      !setup &&
       unitType === "grunt" &&
       space.canDeployGruntViaTransport &&
       hasFriendlyTransportAdjacent(state, player, destinationId);
@@ -189,7 +199,9 @@ export function executeDeploy(
     if (!backlineOk && !transportOk) {
       return {
         ok: false,
-        reason: "Destination is not a legal deployment space",
+        reason: setup
+          ? "During setup, units must deploy on your Backline"
+          : "Destination is not a legal deployment space",
       };
     }
   }
