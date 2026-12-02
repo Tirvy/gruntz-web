@@ -1,6 +1,9 @@
 import cors from "cors";
 import express from "express";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
 import { chooseCommand, resolveOpening } from "@gruntz/game-ai";
 import type { GameCommand } from "@gruntz/game-engine";
@@ -34,6 +37,21 @@ app.post("/rooms", (_req, res) => {
   const room = createRoom();
   res.json({ code: room.code });
 });
+
+// Serve the built web app from the same origin when it is present. This keeps
+// `/socket.io` and `/rooms` relative and avoids CORS/proxy setup in production.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const webDist = path.resolve(here, "../../web/dist");
+if (existsSync(webDist)) {
+  app.use(express.static(webDist));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/socket.io")) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(webDist, "index.html"));
+  });
+}
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {

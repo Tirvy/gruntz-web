@@ -5,6 +5,7 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "build": "pnpm -r run build",
+    "start": "pnpm --filter @gruntz/server start",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm --filter @gruntz/game-data test && pnpm --filter @gruntz/game-engine test && pnpm --filter @gruntz/game-ai test && pnpm --filter @gruntz/server test",
     "dev:web": "pnpm --filter @gruntz/web dev",

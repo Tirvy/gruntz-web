@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.gitignore
+*.log
+test-results
+playwright-report
+.vite
+coverage
+tuned-profile.json

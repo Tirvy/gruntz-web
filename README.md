@@ -56,9 +56,24 @@ pnpm --filter @gruntz/web test:e2e
 | [docs/MAP_SPEC.md](docs/MAP_SPEC.md) | Board and flight paths |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack and authority model |
 | [docs/AI_SPEC.md](docs/AI_SPEC.md) | Computer opponent, opening strategies, and search |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Free hosting and production deployment |
 | [docs/UI_SPEC.md](docs/UI_SPEC.md) | Screens and board UX |
 | [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md) | Acceptance checklist |
 | [AGENTS.md](AGENTS.md) | Agent coding guidelines |
+
+## Deploy
+
+The production server bundles the engine/AI and serves the built web app from the same origin, so one Node service is enough:
+
+```bash
+pnpm install --frozen-lockfile --prod=false
+pnpm build
+PORT=3001 node apps/server/dist/server.js
+# or:
+pnpm start
+```
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for free hosting options (Render, Koyeb, Fly.io, Oracle Cloud Always Free) and a Dockerfile.
 
 ## Tuning the AI
 
